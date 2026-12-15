@@ -1,0 +1,61 @@
+# photo library, crops, embedding caches, model weights
+img_processing/
+data/
+weights/
+
+# digikam container home (shader and font caches, config)
+digikam/
+
+# model and array formats, wherever they land
+*.pth
+*.pt
+*.onnx
+*.tflite
+*.npz
+*.npy
+
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# LaTeX build junk
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# IDE
+.idea/
+
+# videos and phone photos (large; the report uses exported stills)
+*.MOV
+*.mov
+*.mp4
+*.HEIC
+
+# the example pipeline: everything it writes (photo copies, embeddings, models, bundles, results)
+example/out/
+
+# raw run logs: they record home directories and logins. The collected tables (results/pi/collected*/, meter/) stay.
+results/pack/
+results/pi/*/
+!results/pi/collected/
+!results/pi/collected_before_cooled_run/
+!results/pi/meter/
+
+# logins and remote folders for the sync scripts (see scripts/local.env.example)
+scripts/local.env
+
+# status, todos and working notes: local only
+wip/
+
+# copies of cited papers: local only, not ours to publish
+docs/references/

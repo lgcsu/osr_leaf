@@ -1,0 +1,3 @@
+time,epoch,cpu_temp_c,cpu_khz,load_1min,mem_available_mb,python_rss_mb,throttled,pmic_w
+2026-12-14 16:54:20,1797292460,30.4,2400000,0.00,3827,,0x0,2.121
+2026-12-14 16:54:22,1797292462,31.4,2400000,0.00,3830,,0x0,2.090

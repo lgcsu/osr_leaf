@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,4.2312,dwumbrella,3.528,spruce1,2.5561,straw2,2.2742,aspen6,2.1046,14.47,10.0,67.6,0.52
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,4.3514,dwumbrella,3.4156,spruce1,2.8102,straw2,2.1999,linden,2.1448,8.43,9.66,67.26,0.35
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,4.6944,dwumbrella,3.4781,aspen7,2.6516,linden,2.6417,spruce1,2.5097,8.21,9.65,67.36,0.35
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,4.76,dwumbrella,3.2959,spruce1,2.8213,aspen7,2.7226,linden,2.6178,7.93,9.68,67.17,0.34
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,10,dwumbrella,wrong,dwumbrella,4.1186,straw2,3.5966,monalav,3.4896,straw3,3.3781,money,3.3464,7.83,9.68,67.07,0.34
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,5.0124,money,4.1577,dwumbrella,3.2158,straw2,2.831,iris,2.8173,8.04,9.62,67.19,0.33
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,3.2766,straw2,3.0359,money,3.0307,catnip1,2.9144,straw3,2.7391,9.05,9.67,67.08,0.33
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,4.9444,straw3,3.3004,dwumbrella,3.1643,money,3.1205,catnip1,2.613,8.15,9.56,67.31,0.33
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,4.7807,monalav,4.6815,money,2.7357,spruce1,2.4988,straw3,2.2224,7.35,9.6,67.07,0.33
+data/pi/bioclip-drop6ft-dyn/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,4.9249,monalav,4.1676,aspen7,2.797,impatienswest,2.4906,linden,2.4116,6.72,9.61,67.15,0.34

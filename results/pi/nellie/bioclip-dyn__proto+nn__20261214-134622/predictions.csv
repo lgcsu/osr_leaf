@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,6.5102,straw2,4.7708,straw1,3.9626,strawb4,3.5177,straw3,3.417,14.63,10.05,131.17,0.55
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,7.7684,straw2,4.5277,dwumbrella,3.2299,catnip1,3.1831,impatienseast,3.0389,8.56,9.78,130.54,0.4
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,8.6522,dwumbrella,4.2685,straw2,4.0087,straw1,3.3709,money,3.0154,8.16,9.78,130.47,0.35
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,9.2631,dwumbrella,3.6722,catnip1,2.3821,straw2,2.3151,straw3,2.2751,8.0,9.78,132.34,0.38
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,5.1458,straw2,5.02,monalav,4.4619,dwumbrella,3.5568,money,3.2078,7.81,9.78,130.77,0.34
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,8.618,straw2,4.1997,money,3.289,monalav,2.6025,straw1,2.3063,8.05,9.73,130.91,0.34
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,6.5241,straw2,5.5064,straw3,3.2384,monalav,2.9135,catnip1,2.8747,9.05,9.77,130.52,0.38
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,9.3907,straw3,4.2673,impatienseast,2.923,straw1,2.6509,englishivy,2.4051,8.12,9.68,131.47,0.35
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,9.7438,monalav,5.406,money,3.6618,straw1,3.4787,iris,2.0973,7.37,9.74,150.02,0.34
+data/pi/bioclip-dyn/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,10.4652,monalav,5.0082,straw3,2.9856,money,2.5976,raspberry,2.0303,6.95,9.75,130.67,0.33

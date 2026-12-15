@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,4.8692,straw2,3.48,dwumbrella,3.2924,strawb3,2.131,money,2.1182,14.52,10.14,88.71,0.52
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,4.8039,dwumbrella,3.5224,straw2,3.2705,wahoo,2.197,straw3,1.9719,8.31,9.65,88.64,0.35
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,5.2532,dwumbrella,3.8002,straw2,2.9179,strawb3,2.2107,wahoo,2.1418,8.1,9.57,88.58,0.34
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,5.9282,dwumbrella,3.5002,spruce1,2.4538,wahoo,2.2271,linden,2.084,7.84,9.6,88.85,0.33
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,4,monalav,wrong,monalav,3.8052,straw2,3.7851,dwumbrella,3.7498,impatienseast,3.6118,straw3,3.4929,7.74,9.5,88.87,0.38
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,5.2286,money,3.5908,straw3,3.3882,iris,2.5607,monalav,2.5212,7.97,9.57,88.78,0.33
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,2,straw2,wrong,straw2,4.3363,impatienseast,4.1138,straw3,3.9501,marigold1,2.8334,money,2.791,9.03,9.62,88.71,0.34
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,5.2883,straw3,3.5045,monalav,2.9363,dwumbrella,2.5646,straw1,2.5639,8.05,9.52,88.33,0.33
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,5.904,monalav,4.3322,money,3.0367,impatienswest,2.3859,straw3,2.348,7.24,9.53,88.8,0.34
+data/pi/bioclip-drop4ft-dyn/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,5.7348,monalav,4.5244,spruce1,2.8345,straw1,2.768,raspberry,2.6251,6.63,9.5,89.66,0.34

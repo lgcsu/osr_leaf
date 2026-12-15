@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,7.6881,dwumbrella,5.516,money,3.9502,impatienseast,3.2586,straw3,3.2046,14.21,8.92,33.78,0.68
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,7.345,dwumbrella,4.6761,money,4.0844,impatienseast,3.7344,straw3,3.5103,7.95,8.92,33.55,0.52
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,7.8503,dwumbrella,4.8067,impatienseast,3.8981,money,3.8489,straw3,3.3884,8.24,8.9,33.61,0.54
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,6.5532,dwumbrella,4.6011,money,3.8419,impatienseast,3.5356,straw3,3.1291,7.92,8.95,33.25,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,2,monalav,wrong,monalav,6.443,impatienseast,5.3776,dwumbrella,5.0044,money,4.2745,straw3,3.7546,7.93,8.91,33.48,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,6.5697,money,5.2794,monalav,3.6682,straw3,3.5869,dwumbrella,2.9568,8.04,8.9,33.84,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,4,money,wrong,money,4.6641,dwumbrella,4.6446,straw3,4.2241,impatienseast,4.1013,monalav,3.9549,8.96,8.83,33.86,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,6.9019,straw3,4.7893,money,4.0221,straw1,3.5748,impatienseast,3.505,8.08,8.7,33.2,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,7.7993,impatienswest,5.0808,monalav,4.9827,money,4.5421,straw1,2.7543,7.31,8.67,33.0,0.51
+data/pi/efficientnet_b0-dyn/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,7.0942,monalav,5.5462,money,3.9949,impatienswest,3.446,straw1,3.3511,6.67,8.67,33.25,0.56

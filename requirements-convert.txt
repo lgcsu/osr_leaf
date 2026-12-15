@@ -1,0 +1,9 @@
+# PyTorch -> LiteRT conversion: step B of 07_plantnet and 08_clip (leaf_torch.to_litert). Not needed for accuracy runs.
+# Kept apart from requirements-torch.txt because it pins its own torch and typing-extensions versions (see the note
+# there). scripts/helena_convert.sh builds its own venv-convert/ from this file and runs the conversions there:
+#   scripts/helena_convert.sh setup && scripts/helena_convert.sh convert bioclip
+# (CONVERT=1 scripts/helena_upgrade.sh would put it in the main venv instead: expect the downgrades described there.)
+# 2026-12-13: ai-edge-torch is now a shim for litert-torch. torch >= 2.11 because torchao (a dependency) refuses older
+# builds: with torch 2.9.1 `import litert_torch` failed.
+litert-torch
+torch>=2.11

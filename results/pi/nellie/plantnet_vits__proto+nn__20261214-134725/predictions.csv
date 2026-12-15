@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,6.9423,straw1,3.7844,straw2,3.4149,raspberry,3.2059,wahoo,2.9114,14.37,10.26,105.39,0.53
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,6.243,straw1,3.8243,straw2,3.6333,trumpet2,3.2346,wahoo,3.1413,8.41,9.76,105.2,0.36
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,7.4206,straw1,4.194,trumpet2,4.0372,dwumbrella,3.0838,wahoo,2.922,8.17,9.74,105.44,0.35
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,7.6103,straw1,3.2555,trumpet2,2.9821,dwumbrella,2.9769,impatienseast,2.6303,7.94,9.75,105.47,0.29
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,6.397,straw1,4.5745,catnip1,4.1233,monalav,3.1984,straw2,3.1422,7.84,9.72,105.31,0.3
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,9.2974,money,4.0047,straw1,3.7792,impatienswest,3.078,monalav,2.3956,8.06,9.73,105.92,0.3
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,7.241,money,4.158,straw2,3.9984,monalav,3.3566,straw3,3.0067,9.05,9.8,105.13,0.3
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,9.186,straw3,5.7809,impatienseast,3.7885,straw1,3.2412,monalav,2.654,8.16,9.65,105.91,0.3
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,9.6635,money,3.0806,wahoo,2.6646,monalav,2.5531,impatienseast,2.5503,7.37,9.72,105.55,0.29
+data/pi/plantnet_vits/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,9.1936,money,2.8517,pear,2.699,monalav,2.6408,wahoo,2.4525,6.72,9.64,105.02,0.29

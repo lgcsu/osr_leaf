@@ -1,0 +1,4 @@
+time,epoch,cpu_temp_c,cpu_khz,load_1min,mem_available_mb,python_rss_mb,throttled,pmic_w
+2026-12-14 13:40:19,1797280819,43.5,1500000,0.00,3777,,Can't open device file: /dev/vcio_gencmd,
+2026-12-14 13:40:21,1797280821,41.9,1500000,0.00,3779,11,Can't open device file: /dev/vcio_gencmd,
+2026-12-14 13:40:23,1797280823,42.5,2400000,0.00,3778,,Can't open device file: /dev/vcio_gencmd,

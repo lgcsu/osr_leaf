@@ -1,0 +1,388 @@
+\documentclass[conference]{IEEEtran}
+%Template version as of 6/27/2024 (IEEE conference template)
+% CS/ECE528 project milestone report: 2--4 pages, submitted as PDF on Canvas.
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{float}  % [H]: pin a table exactly where it is written
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{url}
+
+% Red placeholder marker. Search for \todo to find everything still to fill in.
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}
+\linespread{1.03}  % slightly looser line spacing, whole document
+\raggedbottom  % don't stretch paragraph gaps to fill a short column
+% Thin centered rule placed before a section heading; \nopagebreak keeps it with the heading.
+\newcommand{\sectiondivider}{\par\vspace{6pt}\noindent\hfil\rule{0.6\columnwidth}{0.4pt}\hfil\par\nopagebreak}
+
+\begin{document}
+
+\title{Light Edge Authenticated Flora: Open Set Re-Identification of Non-Human Entities}
+
+% Spec: names and emails of all participants on the first page.
+\author{\IEEEauthorblockN{Lena Gray}
+\IEEEauthorblockA{\textit{Colorado State University}\\
+Fort Collins, CO, USA \\
+lena.gray@colostate.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Entity identification utilizing computer vision (amongst other methods) is deeply valuable for real-world applications of machine learning.
+There are a breadth of high-quality existing computer vision systems focused on humans for authentication and authorization.
+Light Edge Authenticated Flora attempts to combine existing systems for open-set re-identification, with object detection and
+feature extraction models focused on primarily botanical non-human entities.
+This system can be used by workers, whether biological or digital, in the field to quickly identify important members
+of their operation (crops, plants, structures, etc.), easing navigation and reducing friction in workers' processes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+open-set re-identification, embedded machine learning, edge inference, plant identification, LiteRT
+\end{IEEEkeywords}
+
+%----------------------------------------------------------------------
+% Spec: introduces your problem, and the overall plan for approaching it
+%----------------------------------------------------------------------
+\section{Introduction}
+
+The Light Edge Authenticated Flora (LEAF) system is intended to help identify and select ``individuals'' amongst a significant
+population of members, in situations where environmental challenges make data tedious and difficult to obtain.
+By reducing in situ time of identification and selection, we can help to make data collection more efficient and streamlined.
+Efficient data collection has increasing returns as more and more high quality data is collected from difficult environments.
+High specificity data, particularly when curated by domain experts, is even more valuable in these sort of constrained environs.
+
+LEAF's development is primarily designed with agricultural environments in mind.
+Agricultural operations have utilized various cataloguing and tracking systems like RFIDs or barcodes for many years.
+These systems require coordinated, specific deployment where one entity needs to be assigned and updated digitally with
+a matching physical deployment.
+These systems are predictable and generally reliable, but can be difficult to deploy and maintain.
+Labels and rfid tags wear out or fail and need to be replaced.
+Databases go stale and need to be updated constantly.
+
+As a computer vision solution to identification, LEAF does not require the physical deployment component, so it inherently
+avoids some of the challenges of those systems.
+However, the remoteness of many agricultural operations doesn't allow for the signal reliability and bandwidth; connecting
+to a central computing hub to run heavyweight software models is impractical.
+So LEAF also aims for limited computation and power usage to enable applications on edge devices, rather than relying on
+phoning home to a hub.
+
+Computer vision based facial authentication is commonly used for authorization, e.g.\ for entry to physical office buildings,
+where they are often restricted to edge devices for security and privacy purposes.
+A new employee's photos are added to an approved employee set and checked for similarity when they try to enter the office.
+In a similar vein, workers could use a LEAF-like system to add members of their operation in the form of plants, clusters of plants,
+fungi, or whatever other non-human entities, to their operation population.
+Then, as workers in the field approach individuals in the population, they input an image to the system.
+Just as an office employee's photo is searched and identified for similarity to an approved employee list, the model
+takes the field worker's image and determines the most likely match (/matches) from an operation's population.
+The suggestion can then be delivered straight to the worker, integrated with data entry systems, or used to augment other
+models.
+
+The LEAF system's architecture is based on existing open-set reidentification similar to those used in facial authentication.
+Those systems utilize object detection and feature extraction that are often tuned to work on facial features.
+There is also significant research into vision components specialized for detecting and extracting plant and botanical features (GinJinn2~\cite{ginjinn2}).
+In this paper, I'll compare LEAF variants that utilize generalized (YOLO~\cite{yolo}) and specialized detection/extraction
+    components, as well as fine-tuned versions for both approaches.
+
+My research utilizes images of garden and house plants during the late summer and fall seasons in the Colorado Front Range.
+The images are run through pre-processing and data augmentation steps (specified in Section~\ref{sec:preprocessing}).
+Training, fine-tuning, and post-training steps including pruning and model compression, are run on the processed data
+using a GPU equipped linux machine.
+Then, inference is performed on RaspberryPi machines (RPi5, RPiCompute5) to simulate edge device performance.
+
+%----------------------------------------------------------------------
+% Spec: describe the problem precisely, specifying the dataset to be
+% used, expected results and evaluation
+%----------------------------------------------------------------------
+\sectiondivider
+\section{Problem Statement}
+
+\subsection{Task}
+\begin{itemize}
+\item \textbf{Summary:} On a resource constrained edge device, take a camera image and identify the top five members of
+         our population set present in the image (if any).
+\item \textbf{Input:} a camera image.
+\item \textbf{Output:} a ranked probability list of enrolled members present.
+\item \textbf{Open set:} members can keep being added, and an image may contain no member.
+\item \textbf{``Light'' authentication:} several likely candidates are acceptable as output for usage in application spaces.
+\item The task LEAF tries to handle is in the class of problems known as \textbf{open-set re-identification}.
+Open-set indicates that our gallery of members is open-ended; it's not guaranteed members will be present in the gallery
+and further we need to expand the gallery to account for new members.
+\end{itemize}
+
+\subsection{Challenges}
+\begin{itemize}
+\item There is an inherent risk of learning background environmental features instead of the member features.
+        Workers should be able to move entities to other locations and have identification work similarly, so isolating
+            member features from their background is crucial for more generalizability.
+\item Plants change drastically with growth, season, and weather, so LEAF will need to train on features that are not seasonally
+        dependent, e.g.\ plant shape.
+        The scope of this paper is limited to the Fall season, with extreme transitions for many plant members in our dataset.
+        This presents both a challenging situation for identification and a great environment for testing performance in
+        different scenarios.
+\item Outdoor lighting conditions vary heavily and images of groups of plants are complex and hard to parse individuals.
+\item Appropriate image pre-processing needs to balance various features; for example, plant color can indicate species
+        but also changes seasonally and can impact features that distinguish plant shapes or segmentation.
+\item Our dataset for training consists of members of our gallery; even with thousands of members in the
+        gallery, our dataset stays relatively small.
+\end{itemize}
+
+\subsection{Dataset}
+\begin{itemize}
+\item $\sim$500 home \& garden photos over a three month period (Sept.--Nov.), each mapped to one of roughly 50 ``member identities''
+        or classifications.
+        Around 10 gallery images per member.
+\item Non-plant members (bird baths, sculptures) and negative examples included.
+\item Useful groups to isolate for model sensitivity analysis:
+    \begin{itemize}
+    \item \textbf{High quality:} easy to identify images, with  even lighting and a well framed subject.
+    \item \textbf{Low quality:} difficult to identify individual subjects, crowded pictures with many entities.
+    \item \textbf{Indoor:} indoor house plants, a primary data source for comparing performance of models on changing
+          background environments.
+    \item \textbf{Outdoor:} non-indoor plants
+    \item \textbf{Summer vs Fall:} the dataset captures seasonal changes for a variety of plants; it will be challenging to identify
+            the same plant when it is withered and
+    \end{itemize}
+\item \textbf{Augmentation:} rotation, cropping, contrast.
+      Horizontal rotation may have added benefit in inference as horizontal panning reflects a physical approach to gallery members.
+\end{itemize}
+
+\subsection{Evaluation}
+\begin{itemize}
+\item \textit{Model Selection $\rightarrow$ Model Compression / Deployment $\rightarrow$ Edge Testing $\rightarrow$ Model Sensitivity Analysis}
+\item \textbf{Data Splitting}
+    \begin{itemize}
+    \item \textbf{Model selection:} Split using k-fold strategy with entire dataset (opting to not maintain a ``pure''
+            test split due to the limited nature of our dataset during this phase).
+    \item \textbf{Edge performance:} Reserve 20\% for test group, 5\% reserved for open-set member adding, remaining 75\% training set
+    \end{itemize}
+\item \textbf{Variants: } \textit{YOLOv4, YOLOv4 fine-tuned, Plant specialization (GinJinn2, Pl@ntNet, BioCLIP~\cite{bioclip}), Plant specialization fine-tuned}
+\item \textbf{Model Metrics}
+    \begin{itemize}
+        \item \textbf{Rank-1 / Rank-5 Accuracy:} share of queries whose true member is the top result / in top five.
+        \item \textbf{Recall@5:} share of the members present in an image that appear in the top five.
+        \item \textbf{Precision@5:} share of the top five that are actually present.
+                Inherently capped at 0.2 for a single-member image, so only informative on multi-member images.
+        \item \textbf{Mean Reciprocal Rank (MRR):} mean of $1/\mathrm{rank}$ of the true member; shows where in the top
+                five the right answer lands.
+        \item \textbf{Mean Average Precision (mAP):} ranks every enrolled image; high only when all of a member's images
+                rank near the top, so it measures invariance to season and setting.
+    \end{itemize}
+\item \textbf{Edge Performance Metrics}
+    \begin{itemize}
+        \item For each selected variant, measure power consumption and inference time along with standard accuracy metrics.:
+        \item \textbf{Watts}, \textbf{Amperage}, \textbf{Inference Time}
+    \end{itemize}
+\end{itemize}
+
+
+\subsection{Expectations}\label{sec:expectations}
+
+\begin{itemize}
+\item \textbf{Variants:} I expect fine-tuned variants to score highest across all accuracy metrics, with specialized models
+        scoring better than a generic YOLO model.
+\item \textbf{Accuracy:} The complexity and breadth of image variability and member changes will make overall accuracy remain fairly low.
+        A low distance threshold for matches may be needed for a solution to be pragmatic.
+        Detection and bounding will likely be the determining factors for performance with complex multi-entity images.
+\item \textbf{Floor:} For N members, random chance is $1/N$ for Rank-1 Accuracy and $5/N$ for Rank-5 Accuracy.
+        With a gallery of 50 our rock bottom accuracy metrics are Rank-1: $2\%$, Rank-5: $10\%$
+\item \textbf{Model Size:} estimated from parameter counts.\\[6pt]
+{\footnotesize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Params} & \textbf{float32} & \textbf{int8} \\
+\hline
+YOLOv4 & $\sim$64 M & $\sim$256 MB & $\sim$64 MB \\
+\hline
+YOLOv4-tiny & $\sim$6 M & $\sim$24 MB & $\sim$6 MB \\
+\hline
+BioCLIP ViT-B/16 & $\sim$86 M & $\sim$345 MB & $\sim$86 MB \\
+\hline
+Pl@ntNet ViT-S & $\sim$29 M & $\sim$115 MB & $\sim$29 MB \\
+\hline
+\end{tabular}}\vspace{4pt}
+\item \textbf{Targets} (Raspberry Pi 5 / Compute 5 Module):
+    \begin{itemize}
+    \item \textbf{Inference time:} End-to-end sub 500ms.
+            Requirement for application response time is not stringent, leave as a loose constraint.
+    \item \textbf{Power during inference and processing:} $<$5 W
+            Peak under a small benchmark hit 3W, reported Raspberry Pi 5 peak can be as high as 10W (5W for Compute 5 module).
+    \item \textbf{Model size:} Whole model $<$100 MB.
+            int8 versions of models are sub 100MB already, however, it will likely be a challenge to get the whole model under 100MB
+             with multiple components \textit{and} maintain useful accuracy scores.
+    \end{itemize}
+\end{itemize}
+
+
+
+%----------------------------------------------------------------------
+% Spec: describe the methods you intend to apply to solve the problem
+%----------------------------------------------------------------------
+\sectiondivider
+\section{Technical Approach}\label{sec:approach}
+
+\subsection{Architecture}
+
+
+\textbf{Overall Algorithm:}
+\begin{enumerate}
+    \item Pre-process image
+    \item Object / Bounding Box Detection
+    \item Image Cropping
+    \item Feature Extraction / Embedding
+    \item Score members against the gallery
+    \item Return top five members, or ``unknown''.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm, font=\footnotesize,
+    box/.style={draw, rounded corners=1pt, align=center, minimum height=8mm, minimum width=14mm, inner sep=2pt},
+    swap/.style={box, fill=black!10},
+    arr/.style={-{Latex[length=1.5mm]}}]
+\node[box] (img) {Camera\\image};
+\node[box, right=of img] (pre) {Pre-\\process};
+\node[swap, right=of pre] (det) {Obj/Box\\Detection};
+\node[box, right=of det] (crop) {Crop};
+\node[swap, below=of crop] (ext) {Feature\\Extraction};
+\node[box, left=of ext] (match) {Gallery\\match};
+\node[box, left=of match] (out) {Top 5 /\\``unknown''};
+\node[box, below=of match] (gal) {Enrolled\\gallery};
+\draw[arr] (img) -- (pre);
+\draw[arr] (pre) -- (det);
+\draw[arr] (det) -- (crop);
+\draw[arr] (crop) -- (ext);
+\draw[arr] (ext) -- (match);
+\draw[arr] (match) -- (out);
+\draw[arr] (gal) -- (match);
+\end{tikzpicture}
+\caption{LEAF pipeline. Shaded stages are swapped between variants.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Pre-Processing}\label{sec:preprocessing}
+\begin{itemize}
+\item Augmentation, contrast / brightness / color adjustments.
+\item Compression and image size compared for accuracy and energy tradeoffs.
+\end{itemize}
+
+\subsection{Object Detection and Feature Extraction}
+\begin{itemize}
+\item Variants utilize different combinations of obect detection and feature extraction.
+\item \textbf{Baseline:} YOLOv4 for both detection and features (generic)~\cite{yolo}.
+\item \textbf{Specialized extractor:} Pl@ntNet weights~\cite{plantnet}.
+\item \textbf{Biology-wide extractor:} BioCLIP vision encoder, a CLIP model (ViT-B/16) trained on the TreeOfLife-10M image set~\cite{bioclip}; open weights~\cite{bioclipweights}.
+\item \textbf{Specialized detector:} GinJinn2~\cite{ginjinn2}, successor to GinJinn~\cite{ginjinn}. Needs box annotations and it's own training step; time permitting.
+\item \textbf{Fine-tuned YOLOv4 on our member set:} an embedding head trained on frozen YOLOv4 features, which needs only member labels.
+\item Fine-tuned best specialized model.
+\end{itemize}
+
+\subsection{Open-Set Identity Matching}
+\begin{itemize}
+\item Modeled on many existing open-set re-identification~\cite{openset1,openset3} implementations, mostly for people.
+\item \textbf{Member score:} comparing a query image to existing gallery members
+    \begin{itemize}
+    \item \textbf{Nearest neighbor:} best cosine similarity to any of the member's enrolled images.
+    \item \textbf{Prototype:} cosine similarity to the mean of the member's enrolled embeddings.
+    \end{itemize}
+\item Members are ranked by their score; if the best score is below a certain threshold return ``unknown''.
+\item Adding a member to the gallery only entails adding its embeddings to the gallery; no retraining.
+\item A nearest neighbor approach tolerates a member with varying ``looks'' throughout the year; while prototype is steadier
+        against a single image throwing off a classes performance, and is more compact by storing one vector per member.
+\end{itemize}
+
+\subsection{Optimization and Deployment}
+\begin{itemize}
+\item Implementation and model training via Python, Jupyter w/ TensorFlow, Keras, PyTorch on linux desktop with 12GB GPU.
+\item \textbf{Post-Training Levers:} pruning $\rightarrow$ fine-tuning $\rightarrow$ quantization.
+    \begin{itemize}
+        \item Pruning may show decent results if our gallery seems to not need many built-in features of pre-trained models.
+        \item To meet model size targets, we'll at least need to quantize to int8 from original float32 models.
+    \end{itemize}
+\item \textbf{Edge hardware:} Raspberry Pi 5 (4 GB), Pi Compute Module 5 (4 GB), PiOS Lite, LiteRT
+\item \textbf{Power measurements:} USB-C power meter between edge device and power adapter
+\item \textbf{Benchmarks:} Measured with LiteRT \texttt{benchmark}, Linux \texttt{rusage} / \texttt{top},
+\end{itemize}
+
+%----------------------------------------------------------------------
+% Spec: state and evaluate your results up to the milestone
+%----------------------------------------------------------------------
+\sectiondivider
+\section{Preliminary Results}
+
+\subsection{On-Device Measurements}
+\begin{itemize}
+\item \textbf{Baseline power} (Table~\ref{tab:power}): idle, and under \texttt{sysbench} CPU load (\texttt{-{}-test=cpu} \texttt{-{}-cpu-max-prime=10000}).
+\item \textbf{Latency, inference power, and model size} (targets in Section~\ref{sec:expectations}): pending the first converted model.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Baseline Power Draw}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+ & \multicolumn{2}{c|}{\textbf{Idle}} & \multicolumn{2}{c|}{\textbf{Peak under load}} \\
+\cline{2-5}
+\textbf{Device} & \textbf{W} & \textbf{A} & \textbf{W} & \textbf{A} \\
+\hline
+RPi 5 & $\sim$1.6 & 0.30 & 3.30 & 0.64 \\
+\hline
+RPi Compute 5 & $\sim$1.8 & 0.33 & 3.05 & 0.60 \\
+\hline
+\end{tabular}
+\label{tab:power}
+\end{center}
+\end{table}
+
+\subsection{Evaluation}
+\begin{itemize}
+\item No accuracy results yet; first runs need labeled data and pre-processing.
+\item Updates since initial proposal:
+    \begin{itemize}
+    \item Research and architecture decisions: Feature extraction candidates narrowed to Pl@ntNet and BioCLIP, GinJinn2
+            needs box annotations for training detection.
+            Comparing gallery nearest-neighbor and prototype scoring.
+    \item Hardware deployment (selection, setup, installation, etc.)
+    \end{itemize}
+\end{itemize}
+
+\subsection{Current Status}
+\begin{itemize}
+\item Plans for architecture, variants, and experiments are finalized (Section~\ref{sec:approach})
+\item Implementation is scaffolded in python utilities and Jupyter notebooks for development.
+\item Edge devices and sensors are provisioned and ready for experiments.
+\item Dataset collected (approximately 500 images)
+\end{itemize}
+
+\subsection{Next Steps}
+\begin{itemize}
+\item Apply classification labels / bounding boxes manually to dataset.
+\item Complete variant implementations.
+\item Conduct model accuracy experiments on training device to select best models.
+\item Conduct performance experiments on edge devices and apply compression / pruning techniques.
+\end{itemize}
+
+\subsection{Planned Work Schedule}
+\begin{itemize}
+\item \textbf{Nov.15--23:} Annotations, pre-processing, model selection and training.
+\item \textbf{Nov.23--30:} Fine-tuning of best models, post-training and edge performance experiments.
+\item \textbf{Nov.30--Dec.14:} final report, stretch goals (Wi-Fi/location ensemble, seasonal sequence models).
+\end{itemize}
+
+\begin{thebibliography}{00}
+\bibitem{bioclip} S. Stevens \emph{et al.}, ``BioCLIP: A vision foundation model for the tree of life,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2024, arXiv:2311.18803.
+\bibitem{bioclipweights} S. Stevens \emph{et al.}, BioCLIP model weights, Hugging Face, 2023, doi:10.57967/hf/1511. [Online]. Available: \url{https://huggingface.co/imageomics/bioclip}
+\bibitem{ginjinn} T. Ott, C. Palm, R. Vogt, and C. Oberprieler, ``GinJinn: An object-detection pipeline for automated feature extraction from herbarium specimens,'' Appl. Plant Sci., 2020. [Online]. Available: \url{https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/aps3.11351}
+\bibitem{ginjinn2} T. Ott and U. Lautenschlager, ``GinJinn2: Object detection and segmentation for ecology and evolution,'' Methods Ecol. Evol., 2022. [Online]. Available: \url{https://github.com/AGOberprieler/GinJinn2}
+\bibitem{plantnet} Pl@ntNet. [Online]. Available: \url{https://plantnet.org/en/}
+\bibitem{openset1} S. Liao, Z. Mo, J. Zhu, Y. Hu, and S. Z. Li, ``Open-set person re-identification,'' 2014, arXiv:1408.0872. [Online]. Available: \url{https://arxiv.org/abs/1408.0872}
+\bibitem{openset3} M. Yao \emph{et al.}, ``Identity-conditioned score fusion for open-set person re-identification,'' 2026, arXiv:2610.07366. [Online]. Available: \url{https://arxiv.org/html/2610.07366v1}
+\bibitem{yolo} S. Kamalesh Kanna, R. Kumaraperumal, P. Pazhanivelan, R. Jagadeeswaran, and P. C. Prabu, ``YOLO deep learning algorithm for object detection in agriculture: a review,'' J. Agric. Eng., vol. 55, no. 4, 2024. [Online]. Available: \url{https://www.agroengineering.org/jae/article/view/1641}
+\end{thebibliography}
+
+\end{document}

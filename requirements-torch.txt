@@ -1,0 +1,11 @@
+# Extra packages for the PyTorch-based extractors: 07_plantnet and 08_clip (leaf_torch / leaf_plantnet / leaf_clip).
+# Install on top of requirements.txt, or into a second venv + kernel if the CUDA libraries of PyTorch and
+# TensorFlow clash (see scripts/helena-kernel-setup.md, "PyTorch notebooks").
+torch
+torchvision
+open_clip_torch      # CLIP
+huggingface_hub      # Pl@ntNet checkpoints
+transformers         # Pl@ntNet's loader builds its DINOv3 backbone with it (the repo asks for >= 4.57.3)
+# ai-edge-torch (PyTorch -> LiteRT conversion, step B of 07 / 08) is in requirements-convert.txt: on 2026-12-11 its
+# install downgraded torch (2.15.0 -> 2.14.1, leaving torchvision on a different CUDA build) and typing-extensions
+# (-> 4.12.2, which broke ipykernel through jupyter-client). Keep it out of the notebook kernel's environment.

@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,3.3951,aspen6,2.4622,hackberry,2.4578,catnip1,2.3551,straw2,2.2949,13.74,9.81,23.45,0.48
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,3.5858,aspen6,2.6027,hackberry,2.5856,chcherry,2.3546,catnip1,2.3476,8.1,9.58,23.38,0.3
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,3.5378,straw2,2.6618,dwumbrella,2.3882,aspen6,2.2504,aspen1,2.248,8.0,9.44,23.43,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,3.314,straw2,2.9595,dwumbrella,2.4238,spruce1,2.22,money,2.2025,7.75,9.38,23.55,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,6,monalav,wrong,monalav,3.1449,straw2,3.0929,money,2.8451,straw3,2.6891,dwumbrella,2.5814,7.65,9.43,23.45,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,2.7076,strawb4,2.5944,straw3,2.4773,money,2.4552,strawb2,2.3087,7.91,9.41,23.46,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,5,straw2,wrong,straw2,2.7778,strawb4,2.5621,catnip1,2.4524,money,2.4262,impatienseast,2.3438,8.39,9.41,23.39,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,3.7332,monalav,2.8393,money,2.7738,straw3,2.4848,straw1,2.2876,7.9,9.39,23.45,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,2,monalav,wrong,monalav,3.4468,dwumbrella,3.318,money,2.6709,pear,2.2026,straw2,2.1215,7.12,9.44,23.4,0.29
+data/pi/plantnet_vits-drop6-dyn/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,3.5232,monalav,3.2657,money,2.8097,impatienswest,2.5153,straw1,2.3848,6.48,9.43,23.39,0.29

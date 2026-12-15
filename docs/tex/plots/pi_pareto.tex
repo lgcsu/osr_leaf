@@ -1,0 +1,61 @@
+% made by util/pi_collect.py: do not edit, run it again
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=\columnwidth, height=0.75\columnwidth,
+    xlabel={latency per identification, ms (mean, end to end)}, ylabel={Rank-5},
+    grid=both, legend pos=south east, legend style={font=\scriptsize}, tick label style={font=\scriptsize}, label style={font=\footnotesize}]
+\addplot[only marks, mark=*, mark size=1.6pt, blue] coordinates {(359.4,0.894) (118.1,0.879) (97.9,0.871) (78.4,0.856) (136.2,0.894) (43.0,0.856) (37.9,0.841) (47.0,0.848) (24.3,0.818) (20.3,0.833) (21.4,0.833) (19.9,0.833) (117.2,0.894) (56.6,0.818) (42.0,0.765) (63.4,0.894)};
+\addlegendentry{1 photo}
+\addplot[only marks, mark=triangle*, mark size=2pt, red] coordinates {(944.2,0.924) (971.2,0.924) (951.7,0.924) (312.0,0.902) (313.4,0.902) (310.7,0.902) (260.1,0.917) (257.3,0.917) (259.1,0.917) (207.7,0.894) (209.1,0.894) (207.8,0.894) (360.3,0.924) (363.6,0.924) (360.5,0.924) (113.5,0.886) (113.1,0.886) (114.0,0.886) (100.0,0.909) (100.3,0.909) (99.8,0.909) (124.2,0.894) (123.8,0.894) (122.2,0.894) (63.8,0.848) (63.9,0.848) (63.9,0.848) (53.2,0.917) (53.3,0.917) (53.4,0.917) (56.1,0.894) (56.2,0.894) (56.4,0.894) (52.1,0.894) (52.0,0.894) (52.2,0.894) (310.4,0.932) (307.5,0.932) (312.8,0.932) (149.3,0.848) (149.9,0.848) (149.8,0.848) (111.0,0.811) (111.7,0.811) (110.7,0.811) (167.2,0.909) (167.4,0.909) (167.9,0.909)};
+\addlegendentry{3 photos}
+\addplot[black, thick, no marks] coordinates {(19.9,0.833) (37.9,0.841) (43.0,0.856) (52.0,0.894) (53.2,0.917) (307.5,0.932)};
+\addlegendentry{Pareto front}
+\draw[dashed, gray] (axis cs:500,\pgfkeysvalueof{/pgfplots/ymin}) -- (axis cs:500,\pgfkeysvalueof{/pgfplots/ymax});
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:359.4,0.894) {bioclip};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:118.1,0.879) {bioclip-drop2ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:97.9,0.871) {bioclip-drop4ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:78.4,0.856) {bioclip-drop6ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:136.2,0.894) {bioclip-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:43.0,0.856) {efficientnet\_b0};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:37.9,0.841) {efficientnet\_b0-chan25ft};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:47.0,0.848) {efficientnet\_b0-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:24.3,0.818) {efficientnet\_b0-int8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:20.3,0.833) {mobilenet\_v3\_small};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:21.4,0.833) {mobilenet\_v3\_small-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:19.9,0.833) {mobilenet\_v3\_small-minimal};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:117.2,0.894) {plantnet\_vits};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:56.6,0.818) {plantnet\_vits-drop2-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:42.0,0.765) {plantnet\_vits-drop6-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:63.4,0.894) {plantnet\_vits-dyn};
+\end{semilogxaxis}
+\end{tikzpicture}
+% lucia: 16 models, 48 with a 3-photo point, 6 on the front
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=\columnwidth, height=0.75\columnwidth,
+    xlabel={latency per identification, ms (mean, end to end)}, ylabel={Rank-5},
+    grid=both, legend pos=south east, legend style={font=\scriptsize}, tick label style={font=\scriptsize}, label style={font=\footnotesize}]
+\addplot[only marks, mark=*, mark size=1.6pt, blue] coordinates {(367.0,0.894) (132.2,0.879) (112.5,0.871) (87.7,0.856) (151.7,0.894) (49.2,0.856) (42.3,0.841) (52.5,0.848) (25.2,0.818) (20.8,0.833) (22.5,0.833) (20.3,0.833) (127.6,0.894) (60.8,0.818) (44.7,0.765) (69.6,0.894)};
+\addlegendentry{1 photo}
+\addplot[only marks, mark=triangle*, mark size=2pt, red] coordinates {(988.7,0.924) (969.7,0.924) (971.9,0.924) (359.1,0.902) (349.8,0.902) (348.2,0.902) (297.7,0.917) (301.1,0.917) (291.7,0.917) (242.2,0.894) (228.7,0.894) (232.2,0.894) (407.3,0.924) (402.3,0.924) (399.0,0.924) (138.2,0.886) (130.0,0.886) (130.2,0.886) (120.1,0.909) (110.9,0.909) (111.8,0.909) (143.8,0.894) (136.6,0.894) (138.7,0.894) (73.8,0.848) (66.1,0.848) (65.8,0.848) (62.7,0.917) (54.8,0.917) (54.7,0.917) (65.8,0.894) (58.9,0.894) (58.2,0.894) (61.0,0.894) (53.0,0.894) (53.2,0.894) (338.5,0.932) (339.6,0.932) (333.0,0.932) (171.8,0.848) (161.2,0.848) (159.6,0.848) (126.6,0.811) (118.1,0.811) (117.4,0.811) (188.8,0.909) (184.2,0.909) (180.3,0.909)};
+\addlegendentry{3 photos}
+\addplot[black, thick, no marks] coordinates {(20.3,0.833) (42.3,0.841) (49.2,0.856) (53.0,0.894) (54.7,0.917) (333.0,0.932)};
+\addlegendentry{Pareto front}
+\draw[dashed, gray] (axis cs:500,\pgfkeysvalueof{/pgfplots/ymin}) -- (axis cs:500,\pgfkeysvalueof{/pgfplots/ymax});
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:367.0,0.894) {bioclip};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:132.2,0.879) {bioclip-drop2ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:112.5,0.871) {bioclip-drop4ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:87.7,0.856) {bioclip-drop6ft-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:151.7,0.894) {bioclip-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:49.2,0.856) {efficientnet\_b0};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:42.3,0.841) {efficientnet\_b0-chan25ft};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:52.5,0.848) {efficientnet\_b0-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:25.2,0.818) {efficientnet\_b0-int8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:20.8,0.833) {mobilenet\_v3\_small};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:22.5,0.833) {mobilenet\_v3\_small-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:20.3,0.833) {mobilenet\_v3\_small-minimal};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:127.6,0.894) {plantnet\_vits};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:60.8,0.818) {plantnet\_vits-drop2-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:44.7,0.765) {plantnet\_vits-drop6-dyn};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:69.6,0.894) {plantnet\_vits-dyn};
+\end{semilogxaxis}
+\end{tikzpicture}
+% nellie: 16 models, 48 with a 3-photo point, 6 on the front

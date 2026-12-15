@@ -1,0 +1,11 @@
+image,truth,rank,pick,pick_right,top1,score1,top2,score2,top3,score3,top4,score4,top5,score5,load_ms,prep_ms,model_ms,score_ms
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1677_monalav.jpg,monalav,1,monalav,right,monalav,6.5782,dwumbrella,4.7848,money,3.8396,straw2,3.4069,impatienseast,3.3667,13.78,9.18,2.7,0.46
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1678_monalav.jpg,monalav,1,monalav,right,monalav,6.6075,dwumbrella,4.6813,impatienseast,3.616,money,3.5364,straw2,3.3937,8.11,8.74,2.66,0.31
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1679_monalav.jpg,monalav,1,monalav,right,monalav,6.4766,dwumbrella,4.1855,impatienseast,3.8592,money,3.6177,straw3,3.4219,7.95,8.76,2.76,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1680_monalav.jpg,monalav,1,monalav,right,monalav,6.1179,dwumbrella,3.8344,straw3,3.7339,straw2,3.5028,impatienseast,3.4408,7.74,8.79,2.75,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1681_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,4.8818,dwumbrella,4.7682,monalav,4.6228,money,4.2283,straw3,3.9665,7.62,8.75,2.71,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1682_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,5.8024,money,4.7812,straw3,3.033,dwumbrella,2.4798,aspen6,2.4054,7.82,8.72,2.73,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1683_impatienseast.jpg,impatienseast,1,impatienseast,right,impatienseast,4.7908,money,4.7329,dwumbrella,3.83,impatienswest,3.4074,straw3,3.2185,8.67,8.66,2.66,0.34
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1690_straw2.jpg,straw2,1,straw2,right,straw2,6.1736,straw3,4.374,money,4.1345,monalav,3.7398,impatienswest,3.4425,7.8,8.59,2.67,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1696_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,5.6133,impatienseast,4.8038,money,4.4296,impatienswest,4.4207,monalav,3.5687,7.03,8.56,2.71,0.3
+data/pi/mobilenet_v3_small/images/labeled/in_east/2026_10_27_IMG_1697_dwumbrella.jpg,dwumbrella,1,dwumbrella,right,dwumbrella,5.5026,monalav,4.6111,impatienswest,4.0484,straw1,3.624,money,3.5574,6.4,8.57,2.71,0.3

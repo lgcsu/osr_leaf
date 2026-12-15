@@ -1,0 +1,19 @@
+# Kernel environment for the osr_leaf notebooks on helena (venv + "Python (osr_leaf)" kernel).
+ipykernel
+
+# Data + pipeline (leaf_cache, leaf_data, leaf_pipeline): 01_preprocessing and everything after it
+numpy
+pandas
+matplotlib
+pillow
+
+# LiteRT inference (leaf_litert): 03 onwards
+ai-edge-litert
+
+# Keras backbones, the trainable head, and SavedModel -> .tflite conversion (leaf_keras): 04, 05
+tensorflow[and-cuda]
+keras
+
+# PyTorch extractors (07_plantnet, 08_clip) are in requirements-torch.txt.
+# GinJinn2 (06) runs in its own conda environment, not this one.
+# Left out for now (2026-11-16): OSNet / torchreid (see scripts/helena-kernel-setup.md, "Adding OSNet later").
