@@ -1,0 +1,20 @@
+# Everything except conversion: leaf.py, 2_pack.py, 3_identify.py, 4_bench.sh, 5_collect.py. This is all the Pi needs.
+numpy
+pillow
+ai-edge-litert
+
+# Desktop extras: the plot in 5_collect.py and walkthrough.ipynb
+matplotlib
+ipykernel
+
+# 1_convert.py keras ...   (add to the environment above)
+# tensorflow
+# keras
+
+# 1_convert.py vit ...     (its own environment: litert-torch pins its own torch)
+# torch>=2.11
+# litert-torch
+# litert-quantizer
+# open_clip_torch          bioclip
+# huggingface_hub          plantnet (and `hf auth login`: its DINOv3 backbone is license-gated)
+# transformers             plantnet
