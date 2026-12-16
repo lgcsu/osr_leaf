@@ -49,10 +49,19 @@ rsync -av --mkpath --update --relative "$@" \
     ./scripts/helena_upgrade.sh \
     ./scripts/helena_convert.sh \
     ./util/convert_variants.py \
+    ./util/qat_plantnet.py \
     ./util/make_crops.py \
     ./scripts/helena_ginjinn.sh \
     ./util/pi_pack.py \
+    ./util/patch_boxes.py \
+    ./util/pi_pack_mixed.py \
+    ./util/pi_identify_mixed.py \
+    ./util/pi_identify.py \
+    ./util/ginjinn_convert.py \
+    ./util/pi_ginjinn.py \
     ./scripts/helena_pack.sh \
+    ./scripts/fill_gaps.sh \
+    ./scripts/qat_run.sh \
     ./util/fetch_inat_negatives.py \
     ./util/inat_species.csv \
     "${REMOTE}:${DEST}/"

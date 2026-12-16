@@ -15,6 +15,16 @@ Per model:
 
 Existing files are kept (RECOMPUTE=1 rebuilds). A step that fails is reported and the rest carry on.
 Knobs: QUANTS="dyn,int8"   CALIBRATION=100 (images used)   INT8_PRUNED=1 (int8 for pruned variants too)
+       ONLY="plantnet_vits,plantnet_vits-qat"   quantize these float models only
+
+Quantizations (QUANTS), all 8-bit weights:
+  dyn        float activations
+  int8       8-bit activations, each range = the min / max seen in calibration
+  int16      16-bit activations
+  int8mse    int8, each range picked from a histogram to minimize rounding error (clips outliers)
+  int8fn     int8, with the layer-norm and softmax steps left in float (FLOAT_OPS)
+  int8msefn  both
+Knob: FLOAT_OPS="MEAN,SQUARED_DIFFERENCE,RSQRT,SQRT,DIV,SOFTMAX"   the operations int8fn leaves in float
 """
 import importlib
 import os
@@ -26,7 +36,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "notebooks"))
 
 import numpy as np
 
-RECIPES = {"dyn": "dynamic_wi8_afp32", "int8": "static_wi8_ai8", "int16": "static_wi8_ai16"}
+# kind -> (recipe function, its arguments, leave FLOAT_OPS in float)
+MSE = {"activation_algorithm_params": {"range_method": "histogram_mse"}}
+RECIPES = {
+    "dyn": ("dynamic_wi8_afp32", {}, False),
+    "int8": ("static_wi8_ai8", {}, False),
+    "int16": ("static_wi8_ai16", {}, False),
+    "int8mse": ("static_wi8_ai8", MSE, False),
+    "int8fn": ("static_wi8_ai8", {}, True),
+    "int8msefn": ("static_wi8_ai8", MSE, True),
+}
+FLOAT_OPS = [op for op in os.environ.get("FLOAT_OPS", "MEAN,SQUARED_DIFFERENCE,RSQRT,SQRT,DIV,SOFTMAX").split(",") if op]
+ONLY = [name for name in os.environ.get("ONLY", "").split(",") if name]
 RECOMPUTE = os.environ.get("RECOMPUTE") == "1"
 QUANTS = [q for q in os.environ.get("QUANTS", "dyn,int8").split(",") if q]
 CALIBRATION = int(os.environ.get("CALIBRATION", "100"))
@@ -64,8 +85,16 @@ def quantize(source, kind, calibration, quantizer, recipe):
         SKIPPED.append(target.name)
         return
     started = time.time()
+    function, arguments, float_ops = RECIPES[kind]
     qt = quantizer.Quantizer(str(source))
-    qt.load_quantization_recipe(getattr(recipe, RECIPES[kind])())
+    qt.load_quantization_recipe(getattr(recipe, function)(**arguments))
+    if arguments:
+        print(f"      {kind}: {function}({arguments})")
+    if float_ops:
+        names = importlib.import_module(f"{quantizer.__name__.rsplit('.', 1)[0]}.qtyping").TFLOperationName
+        for op in FLOAT_OPS:
+            qt.update_quantization_recipe(regex=".*", operation_name=getattr(names, op), algorithm_key="no_quantize")
+        print(f"      {kind}: left in float: {', '.join(FLOAT_OPS)}")
     if qt.need_calibration:
         if calibration is None:
             raise FileNotFoundError("no calibration file: run section 3 of 16_vit_prune_quantize first")
@@ -134,8 +163,15 @@ def build(key):
     calibration_file = lc.CACHE_DIR / f"calibration_{key}.npy"
     calibration = np.load(calibration_file)[:CALIBRATION] if calibration_file.exists() else None
     print(f"      calibration: {calibration_file.name} " + (f"{calibration.shape}" if calibration is not None else "missing"))
+    if ONLY:
+        floats = [(source, pruned) for source, pruned in floats if source.stem in ONLY]
+        print(f"      ONLY: {len(floats)} of them kept: {[source.stem for source, _ in floats]}")
+    unknown = [kind for kind in QUANTS if kind not in RECIPES]
+    if unknown:
+        print(f"      unknown quantization {unknown}: use {', '.join(RECIPES)}")
+        FAILED.append(f"{key}: unknown quantization {unknown}")
     for source, pruned in floats:
-        for kind in QUANTS:
+        for kind in [kind for kind in QUANTS if kind in RECIPES]:
             if kind != "dyn" and pruned and not INT8_PRUNED:
                 continue
             attempt(f"{source.stem}-{kind}", lambda source=source, kind=kind: quantize(source, kind, calibration, quantizer, recipe))

@@ -1,0 +1,948 @@
+\documentclass[conference]{IEEEtran}
+%Template version as of 6/27/2024 (IEEE conference template)
+% CS/ECE528 final project report. Started from the milestone report (2026-ljg-project-milestone-report.tex).
+% Methodology is logged here as the work happens: Section II-D onward. Search \todo for open items.
+%
+% Spec: docs/spec/CSECE528 Project-instructions.pdf, "Final Report". 6--10 pages, this template. Rubric:
+%   Abstract (<= 300 words) | Introduction 10% | Related Work 10% | Data 5% | Methods 30% | Experiments 35%
+%   | Conclusion 5% | Writing / Formatting 5%
+%   Required appendix, outside the page limit: AI Use Statement (tools, what for, representative prompts).
+%   Links to the 5-minute presentation video and the 30-second demo video go in the report.
+% Minimum requirements (all must be present):
+%   baseline measured on the same embedded platform | at least one optimization of our own design |
+%   real end-to-end deployment | on-device accuracy + latency (average and p95) + throughput + peak memory +
+%   model size (+ power) | co-design analysis with trade-off (Pareto) plots and the chosen operating point.
+%   Say how measurements were taken: tools, number of runs, warm-up, input sizes. Raw logs go in the supplement.
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}  % wrapped, left-aligned table column
+\renewcommand{\arraystretch}{1.2}  % room between table rules and text
+\usepackage{float}  % [H]: pin a table exactly where it is written
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}  % clickable links, no colored boxes
+
+% Red placeholder marker. Search for \todo to find everything still to fill in.
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}
+% Bold title for a block inside a subsection: starts a paragraph, a little space above, no indent.
+\newcommand{\boldhead}[1]{\par\smallskip\noindent\textbf{#1}}
+% Bold run-in label opening a paragraph under a \boldhead.
+\newcommand{\boldlabel}[1]{\par\noindent\textbf{#1}}
+% \linespread{1.03}  % off: the spec asks for the template's own spacing
+\raggedbottom  % don't stretch paragraph gaps to fill a short column
+% Thin centered rule placed before a section heading; \nopagebreak keeps it with the heading.
+\newcommand{\sectiondivider}{}  % off: not in the template. Was: \par\vspace{6pt}\noindent\hfil\rule{0.6\columnwidth}{0.4pt}\hfil\par\nopagebreak
+
+\begin{document}
+
+\title{Light Edge Authenticated Flora: Open Set Re-Identification of Non-Human Entities}
+
+% Spec: names and emails of all participants on the first page.
+\author{\IEEEauthorblockN{Lena Gray}
+\IEEEauthorblockA{\textit{Colorado State University}\\
+Fort Collins, CO, USA \\
+lena.gray@colostate.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+There are a breadth of high-quality existing computer vision systems focused on human identification for authentication and
+authorization.
+Light Edge Authenticated Flora attempts to combine existing systems for open-set re-identification, with object detection
+and feature extraction models focused on primarily botanical, non-human entities.
+This system can be used by workers, whether biological or digital, in the field to quickly identify important members
+of their operation (crops, plants, structures, etc.), easing navigation and reducing friction in workers' processes.
+% Approach and key results (spec: problem, approach, key results; 300 words at most; no math or footnotes here).
+LEAF enrolls each member from its gallery photos, embeds a query photo with a pretrained feature extractor, and returns
+the five closest members
+by prototype and nearest-neighbor similarity.
+Four feature extractors (BioCLIP, Pl@ntNet, EfficientNet-B0, MobileNetV3-Small) are compared on 1,291 labeled photos of 91
+garden
+and house plants,
+then pruned, quantized, converted to LiteRT and measured on a Raspberry Pi 5 and a Raspberry Pi Compute Module 5 (RPi CM5).
+On the device, with a curated gallery of 60 members and one photo per identification, the best variant of each extractor scores Rank-5 0.83 (MobileNetV3-Small, 20 ms,
+3.7 MB) to 0.89
+(Pl@ntNet with dynamic range quantization, 63 ms, 23 MB).
+All 28 variants answer within a self-imposed 500 ms target.
+Overall, a second photo helps more than a larger model: MobileNetV3-Small with two photos also reaches 0.89, in 38 ms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+open-set re-identification, embedded machine learning, edge inference, plant identification, LiteRT
+\end{IEEEkeywords}
+
+%----------------------------------------------------------------------
+% Spec: introduces your problem, and the overall plan for approaching it
+%----------------------------------------------------------------------
+\section{Introduction}
+
+The Light Edge Authenticated Flora (LEAF) system is intended to help identify and select ``individuals'' in situations
+where environmental challenges make data tedious and difficult to obtain.
+Reducing in situ ID time makes data collection more efficient and streamlined, which has increasing returns as
+more and more high quality data is collected from difficult environments.
+High specificity data, particularly when curated by domain experts, is even more valuable in these sort of constrained
+environs.
+
+LEAF's development is primarily designed with agricultural and botanical applications in mind.
+Agricultural operations have utilized various cataloguing and tracking systems like RFIDs or barcodes for many years.
+These systems require coordinated, specific deployment where one entity needs to be assigned and updated digitally with
+a matching physical deployment.
+They're predictable and generally reliable, but have significant deployment and maintenance costs:
+labels, rfid tags wear out or fail and need to be replaced, databases go stale and need to be updated.
+
+As a computer vision solution to identification, LEAF does not require a physical deployment component, so it inherently
+avoids some of the challenges and costs of those systems.
+However, the remoteness of many agricultural operations doesn't allow for the signal reliability and bandwidth; connecting
+to a central computing hub to run heavyweight software models is impractical.
+So LEAF aims for limited computation and power usage to enable applications on edge devices, rather than relying on
+phoning home to a hub.
+
+Computer vision based facial authentication is commonly used for authorization, e.g.\ for entry to physical office
+buildings,
+where they are often restricted to edge devices for security and privacy purposes.
+In a similar vein, workers could use a LEAF-like system to add members of their operation in the form of plants, clusters
+of plants,
+fungi, or whatever other non-human entities, to their operation population.
+
+As workers in the field approach individuals in the population, they input an image/images of whatever
+ member of their population to LEAF\@.
+Just as an office employee's photo is searched and identified for similarity to an approved employee list, LEAF
+takes the field worker's image and determines the most likely matches in an enrolled gallery.
+The suggestion can then be delivered straight to the worker, integrated with data entry systems, or used to augment other
+models.
+
+
+
+This paper explores 5 LEAF implementation candidates tested across a gallery of 91 enrolled plants and over 1200
+ images of garden and house plants during early to late fall season in the Colorado Front Range.
+It takes a photo, embeds it using one of four pretrained models (Fig.~\ref{fig:pipeline}): BioCLIP~\cite{bioclip},
+ Pl@ntNet~\cite{plantnet}, EfficientNet-B0 or MobileNetV3-Small.
+The embedding is compared with stored embeddings of each member in the gallery, returning the five most likely matches (or
+ unknown if below a threshold).
+Candidates were able to include the correct plant in 71\% to 87\% of single photos, and 84\% to 95\% when three photos were
+utilized (Section~\ref{sec:top5}).
+On the Raspberry Pi Compute Module 5 (RPi CM5), the best variant of each extractor scores Rank-5 0.83 for MobileNetV3-Small (20 ms, 3.7 MB) to 0.89 for
+Pl@ntNet and BioCLIP after dynamic range quantization (63 ms and 136 ms), which roughly halves the transformers' latency and
+ quarters their size at no cost in accuracy (Section~\ref{sec:edge}).
+
+Each model was able to answer within a 500ms threshold, with many well below, however only MobileNetV3-Small and the int8
+ EfficientNet-B0 were able to meet a sub 5W goal for inference.
+Ultimately, the biggest lever was utilizing more photos from the same session, implying usage of more efficient models is
+  likely preferable over specialized training.
+
+%----------------------------------------------------------------------
+% Spec: describe the problem precisely, specifying the dataset to be
+% used, expected results and evaluation
+%----------------------------------------------------------------------
+\sectiondivider
+\section{Related Work}
+% Rubric 10%. Only cite papers actually read and verified.
+\subsection{Open-Set Re-Identification}
+Open-set re-identification (Liao \emph{et al.}~\cite{openset1}), compares a probe image against a gallery of enrolled
+identities, rejecting a probe whose identity is not enrolled.
+Other more recent work in the same vein combines several match scores per identity before the accept-or-reject
+decision~\cite{openset3}.
+
+\subsection{Plant Detection and Features}
+GinJinn~\cite{ginjinn} and its successor GinJinn2~\cite{ginjinn2} wrap an object detector that biologists can train from a
+small
+set of hand-drawn boxes, first for herbarium specimens and then for ecology and evolution more broadly.
+YOLO is a common choice for detection in agriculture, in tasks such as finding fruit, weeds and pests~\cite{yolo}.
+
+Pl@ntNet~\cite{plantnet} is a citizen-science platform for identifying plant species from photos, and publishes a vision
+transformer (ViT-S) trained on its Pl@ntNet-300K images.
+BioCLIP~\cite{bioclip} is a CLIP model (ViT-B/16) trained on TreeOfLife-10M, pairing images from across the tree of life
+with their taxonomic names.
+EfficientNet-B0~\cite{efficientnet} and MobileNetV3-Small~\cite{mobilenetv3} are ImageNet-trained convolutional networks
+designed for mobile devices.
+
+\sectiondivider
+\section{Problem Statement and Data}
+
+\subsection{Task}
+\begin{itemize}
+\item \textbf{Summary:} On a resource constrained edge device, take a camera image and identify the top five members of
+        the population set present in the image (if any).
+\item \textbf{Input:} 1-3 images with the same plant present.
+\item \textbf{Output:} the five closest enrolled members, ranked by similarity score, or ``unknown''.
+\item \textbf{Open set:} members can keep being added, and an image may contain no member.
+\item \textbf{``Light'' authentication:} several likely candidates are acceptable as output for usage in the field.
+\end{itemize}
+
+\subsection{How LEAF Differs from Related Work}
+LEAF borrows the gallery and probe protocol, the rank metrics and the ``unknown'' threshold from person re-identification,
+but its subjects change shape over weeks and often share a frame with other members.
+The plant models above are trained to identify and separate species, where LEAF must separate individuals, often of the
+same species.
+A new member is enrolled simply by adding a few embeddings to the gallery, so no retraining is needed.
+
+\subsection{Data \& Preparation}\label{sec:data}
+
+\begin{table}[H]
+\caption{Capture}
+\begin{center}
+{\footnotesize
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Camera} & iPhone 16, main lens (26 mm equiv., f/1.6), handheld \\
+\hline
+\textbf{Frames} & 24 MP ($4284\times5712$) and 12 MP ($3024\times4032$) \\
+\hline
+\textbf{Format} & HEIC, converted to JPEG \\
+\hline
+\textbf{Set} & 1{,}291 labeled images, 7 days, 9.3 GB (mean 7.2 MB) \\
+\hline
+\end{tabular}}
+\label{tab:capture}
+\end{center}
+\end{table}
+
+\textbf{Data:} The dataset consists of 1{,}291 labeled home and garden photos (Table~\ref{tab:capture}), each tagged by
+hand (using digiKam~\cite{digikam})
+with the members in frame for a total 91 member identities.
+Most photos are mixed: 465 hold one member and 826 hold two to eight, so 31 of the 91 members never appear alone.
+Mixed photos are boxed by hand and cut into one crop per member (Fig.~\ref{fig:boxing}, Section~\ref{sec:boxes}); the
+device
+gallery enrolls the 60 members with a single-member photo.
+This is the \textit{curated gallery}; the \textit{full gallery} adds the crops, for all 91 members.
+
+As outside negatives, 303 openly licensed iNaturalist photos~\cite{inat} are used for testing only: 223 of 18 enrolled
+species and 80 of 8 species not in the gallery (credits in repository at \texttt{docs/ATTRIBUTION.md}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{../media/boxing_example.jpg}
+\caption{One mixed image (11/09, three members) with its hand boxes, and the three crops cut from them: 10\% margin,
+padded to a gray square.
+The catmint box still holds part of the tree behind it; the strawberry crop holds catmint and rocks.}
+\label{fig:boxing}
+\end{figure}
+
+\begin{table}[H]
+\caption{Hardware, Software and Targets}
+\begin{center}
+{\footnotesize
+\begin{tabular}{|l|L{6.4cm}|}
+\hline
+\textbf{Desktop} & RTX 3060 12 GB, NVIDIA driver 550, Python 3.13 \\
+\hline
+\textbf{Edge devices} & Raspberry Pi 5; Raspberry Pi Compute Module 5 (RPi CM5) on its IO board \\
+\hline
+\textbf{CPU, RAM} & 4 cores at 2.4 GHz, 4 GB (both Pi machines) \\
+\hline
+\textbf{Cooling} & RPi CM5: fan. Pi 5: none, then custom liquid (Fig.~\ref{fig:cooling}) \\
+\hline
+\textbf{OS} & 64-bit Raspberry Pi OS Lite (Debian 13 ``trixie''), no desktop installed; headless, reached over SSH only. Kernel 6.18.65 (Pi 5), 6.18.60 (RPi CM5; 6.18.65 for its full-gallery runs). Python 3.13.5 \\
+\hline
+\textbf{Runtime} & \texttt{ai-edge-litert} 2.3.0, XNNPACK, 4 threads \\
+\hline
+\textbf{Power} & inline USB-C tester per Pi machine: ChargerLAB POWER-Z C240~\cite{powerz} \\
+\hline
+\textbf{Targets} & under 500 ms per photo, 5 W, 100 MB model \\
+\hline
+\end{tabular}}
+\label{tab:hardware}
+\end{center}
+\end{table}
+
+
+\subsection{Evaluation}\label{sec:evaluation}
+\begin{itemize}
+\item \textit{Model Selection $\rightarrow$ Model Compression / Deployment $\rightarrow$ Edge Testing $\rightarrow$ Model
+        Sensitivity Analysis}
+\item \textbf{Experiment Design}
+    \begin{itemize}
+    \item \textbf{Catalogues:} the curated gallery (465 single-member images of 60 members), and the full gallery, which
+            adds the hand-box crops (3{,}157 images,
+            91 members).
+            Test groups are split by capture day or source photo, so two crops of one photo never land on both sides to
+            help prevent training on specific photo conditions.
+    \item \textbf{k-fold:} splitting cross-day ($k=5$) is the primary testing measure, while open set testing includes 20
+            trials which each hide a random 18 of the 91 members.
+    \item \textbf{Variants:} four pretrained feature extractors (Table~\ref{tab:extractors}), each run on the edge
+            devices as float32 and in compressed variants (listed in Section~\ref{sec:edge}).
+    \item \textbf{Detection ablation:} identification with and without each detector (Table~\ref{tab:boxers}) ahead of
+            the same feature extractor.
+    \end{itemize}
+\item \textbf{Metrics:} Table~\ref{tab:metrics}. \textbf{Hardware and targets:} Table~\ref{tab:hardware}.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Metrics}
+\begin{center}
+{\footnotesize
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Rank-1 / Rank-5} & true member first / in the top five \\
+\hline
+\textbf{MRR} & mean of $1/\mathrm{rank}$ of the true member \\
+\hline
+\textbf{mAP} & over every enrolled image, not only the best \\
+\hline
+\textbf{AUROC} & enrolled vs unknown, best score per query \\
+\hline
+\textbf{Chance} & Rank-5 $5/N$: 0.083 (curated, 60), 0.055 (full, 91); \\
+ & Rank-1 $1/N$: 0.017, 0.011; AUROC 0.5 \\
+\hline
+\textbf{On device} & ms (mean, p95), photos/s, peak MB, W, J/photo \\
+\hline
+\end{tabular}}
+\label{tab:metrics}
+\end{center}
+\end{table}
+
+
+%----------------------------------------------------------------------
+% Spec: describe the methods you intend to apply to solve the problem
+%----------------------------------------------------------------------
+\sectiondivider
+\section{Technical Approach}\label{sec:approach}
+
+\subsection{Architecture and Pipeline Stages}\label{sec:preprocessing}\label{sec:boxes}
+% One list: the short stage list and the per-stage bullets were merged (old text: addendum K.9).
+\begin{figure*}[t]
+\centering
+\input{plots/leaf_pipeline.tex}
+\caption{LEAF architecture. Top: done once per model variant on the desktop. Bottom: one identification on the device;
+times are per photo on the RPi CM5, over the 28 variants.
+Dashed: object / bounding box detection, included but optional (not used in the timed runs, Section~\ref{sec:cropabl});
+the patch
+detectors reuse the feature extractor's patch vectors.}
+\label{fig:pipeline}
+\end{figure*}
+\noindent\textit{Pre-processing $\rightarrow$ Object / Bounding Box Detection (optional) $\rightarrow$ Feature
+    Extraction $\rightarrow$ Matching}
+
+\begin{itemize}
+\item Figure~\ref{fig:pipeline} shows the overall pipeline from desktop training to edge device.
+\item Adding a member is accomplished by adding its embeddings; the model stays untouched.
+\end{itemize}
+One identification runs four stages, counted from 0:
+\begin{enumerate}
+    \setcounter{enumi}{-1}  % stages count from 0
+\item \textbf{Pre-processing:} the photo is decoded and squashed to the feature extractor's $224 \times 224$ input and
+        normalized.
+\item \textbf{Object / bounding box detection (optional; Table~\ref{tab:boxers}):}
+        Detectors are trained on the manually selected boxes, with one capture day held out.
+        Predicted boxes scoring $\geq 0.5$ are kept, with at most four per photo.
+        Every crop is padded, embedded and scored.
+        The top five is read from each member's best score amongst all the boxed regions; with no boxes, just use the whole frame.
+        The detectors re-use the feature extractor's weights where possible to save resources on the edge device.
+\item \textbf{Feature extraction / embedding (Table~\ref{tab:extractors}):} each
+        feature extractor turns the $224 \times 224$ input into one embedding scaled to unit length.
+        Each extractor is pretrained~\cite{openclip,plantnetcode} and used frozen: none are trained on the member gallery.
+\item \textbf{Matching against the gallery (no model;~\cite{openset1,openset3}):} query embedding $q$, member $m$ with enrolled
+        embeddings $G_m$ and mean $\mu_m$, all unit length, so cosine is a dot product:
+        \begin{align*}
+        p_m &= \mu_m \cdot q && \text{(prototype)} \\
+        n_m &= \max_{g \in G_m} g \cdot q && \text{(nearest neighbor)} \\
+        s_m &= z(p)_m + z(n)_m, && z(x)_m = \frac{x_m - \operatorname{mean}_k x_k}{\operatorname{std}_k x_k}
+        \end{align*}
+        $z$ runs over the enrolled members $k$ for that one query, putting both rules on one scale before they are added.
+        The device returns the five members with the highest $s_m$ (Section~\ref{sec:top5}), or
+        ``Unknown'' if below an optional cutoff $t$ on the best score: unknown if $\max_m s_m < t$.
+\end{enumerate}
+
+\subsection{Co-Design}\label{sec:codesign}
+% Spec: how algorithm, software (runtime) and hardware choices interact; how the operating point was picked.
+LEAF is used in the field, where signal and bandwidth are unreliable; identification needs to run on an edge device
+    not on a server.
+That means a small, low-power computer that is likely running multiple other processes and needs efficient resource management.
+
+When a worker points their device at a plant and waits for the answer, the wait has to \textit{feel} relatively immediate to help save them time.
+However, the response time's immediacy is in terms of a worker's experience or a drone's ability to move to a plant and make other decisions;
+  so the latency restrictions are relatively loose.
+
+Therefore, the targets are chosen to minimize resource impacts: a model under 100 MB, under 5 W while running, with a sub 500ms response time.
+A Raspberry Pi 5 and an RPi CM5 are used as the edge devices, each with four CPU cores at 2.4 GHz and 4 GB of memory, using CPU-only, with each model
+    running through LiteRT with XNNPACK on 4 threads.
+These devices sit well above the resource constraints but are representative of capability of many edge devices (e.g.\ tablets or phones)
+  used in worker's operations, hence they provide an effective example for these experiments.
+
+The models are chosen to test the balance and bounds between accuracy and resource consumption: two vision transformers
+    trained on plants and wider biology (BioCLIP, 345 MB; Pl@ntNet, 87 MB), which are more accurate but larger and slower,
+    and two generic mobile CNNs (EfficientNet-B0, 16 MB; MobileNetV3-Small, 3.7 MB), which are small and fast.
+
+Compression approaches were chosen to be appropriate for each architecture (and what the runtime supports).
+The transformers are a stack of identical blocks, so they are pruned by depth and quantized to dynamic range, while EfficientNet-B0's
+    blocks widen and narrow internally, so it's pruned by width and runs fully int8.
+
+\subsection{Model Compression}\label{sec:opt}
+% Spec: at least one optimization we design, implement and justify; not default tool settings.
+% Results: Section sec:edge on. Earlier versions and the table of levers: addendum E.
+\begin{enumerate}
+\item \textbf{Prune:} three ways:
+    \begin{itemize}
+    \item \textit{Depth:} stop CNNs earlier; drop the last 1--6 of 12 blocks for transformer models.
+            Parameters, size of the .tflite file, and execution time all trend downward together.
+    \item \textit{Width:} remove 25 / 50 / 75\% of the weakest inner channels from the EfficientNet-B0 block.
+            Each block's input and output widths are untouched, so adds are still aligned, and the removed channels
+            are removed completely from the .tflite file and execution.
+    \item \textit{Sparsity:} zero 30 / 50 / 70\% of the weights, affecting the compressed size only.
+    \end{itemize}
+\item \textbf{Recovery training:} 5 epochs of loss $= 1 - \cos(\text{student}(x), \text{teacher}(x))$, with the unpruned
+        model as teacher, on train-day images only, keeping labels separate to prevent spoiling.
+\item \textbf{Quantize:} float32, dynamic range, full int8 (200 calibration images; 100 for the transformers).
+\item \textbf{Quantization-aware training (QAT), Pl@ntNet:} step 2's label-free loss with int8 simulated inside the
+        student (weights and layer outputs rounded to 8 bits), 5 epochs, then converted like any other variant.
+\end{enumerate}
+\boldhead{Other experiments:} embeddings shortened to 16--256-d by PCA; prototype-only galleries (140--466 kB against 0.9--3.0 MB at 91 members).
+
+\subsection{Deployment Process and Challenges}
+% Spec: clearly discuss the deployment process and any challenges faced.
+\subsubsection{Process}
+Variants are executed in batches through the pipeline (Fig.~\ref{fig:pipeline}) utilizing generalized bash scripts with standardized outputs:
+\begin{enumerate}
+\item \textbf{Select Extractor} each run utilizes one of the pretrained feature extractor variants(Table~\ref{tab:extractors}).
+\item \textbf{Compress} models are compressed and re-trained on the GPU desktop: prune, recover, quantize (Section~\ref{sec:opt}).
+\item \textbf{Convert} convert to \texttt{.tflite} for deployment, with a sanity check: mean cosine between its embeddings and PyTorch's.
+\item \textbf{Enroll} the gallery with the converted model, so the device compares embeddings from one and the same
+        model (Fig.~\ref{fig:pipeline}).
+\item \textbf{Deploy} the model and gallery to the pi devices with \texttt{rsync} (edge devices and versions: Table~\ref{tab:hardware}).
+\item \textbf{Run} the pipeline stages and executes (Section~\ref{sec:preprocessing}) via a general benchmark script
+        (Section~\ref{sec:protocol}), pausing between runs to ensure proper cooldown on devices (checking internal temps dynamically).
+        Runs are video recorded with terminal output and power meters in frame with readings extracted and verified via
+          timestamp.
+\end{enumerate}
+\subsubsection{Challenges}
+\begin{itemize}
+\item \textbf{Environments:} model variants needed starkly different environments, software stacks and builds, so training,
+        conversion and detection each got their own stack setup (after many errors and refactoring).
+\item \textbf{Quantization:} full int8 broke the model's performance completely for both transformer models without quantization
+        aware training, so we primarily utilized dynamic-range quantization, with a QAT experiment on Pl@ntNet.
+\item \textbf{Heat:} the Pi 5 automatically throttled processor usage after reaching temperature limits during the first run
+        testing BioCLIP\@.
+        Implementing a custom liquid cooling solution resolved the issue in subsequent runs (Section~\ref{sec:edge}).
+\end{itemize}
+
+%----------------------------------------------------------------------
+% Spec: state and evaluate your results up to the milestone
+%----------------------------------------------------------------------
+\sectiondivider
+% Tables IV and V: written here so they float to page 5.
+\begin{table}[!t]
+\caption{Object / Bounding Box Detectors (Stage 1, Optional)}
+\begin{center}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|L{1.6cm}|L{4.1cm}|L{1.6cm}|}
+\hline
+\textbf{Detector} & \textbf{Approach} & \textbf{Trained on} \\
+\hline
+Faster R-CNN~\cite{torchvision} & General object detector, built on MobileNetV3 (TorchVision) & COCO, then hand boxes \\
+\hline
+GinJinn2~\cite{ginjinn2} & Detector pipeline for plant research, built on ResNet-50 & hand boxes \\
+\hline
+Tiles & No model: the whole frame plus a $2 \times 2$ grid of overlapping tiles & -- \\
+\hline
+Patch clusters & Built on the feature extractor's patch vectors: groups them (k-means), one box per group & -- \\
+\hline
+Patch head & Built on the same patch vectors: a small head scores each patch as plant and predicts its box & hand boxes \\
+\hline
+\end{tabular}}
+\label{tab:boxers}
+\end{center}
+\end{table}
+
+\begin{table}[!t]
+\caption{Feature Extractors (Stage 2). Dim = Embedding Length, MB = Float32 LiteRT File, Var. = Variants Run on the Device}
+\begin{center}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|L{2.35cm}|L{3.3cm}|c|c|c|}
+\hline
+\textbf{Feature extractor} & \textbf{Kind, trained on} & \textbf{Dim} & \textbf{MB} & \textbf{Var.} \\
+\hline
+BioCLIP ViT-B/16 \cite{bioclip,bioclipweights} & Biology-wide image--text transformer; TreeOfLife-10M & 512 & 345 & 8 \\
+\hline
+Pl@ntNet ViT-S \cite{plantnet,plantnetcode} & Plant species classifier (DINOv3 base); Pl@ntNet-300K & 384 & 87 & 8 \\
+\hline
+EfficientNet-B0 \cite{efficientnet} & Generic mobile CNN; ImageNet & 1280 & 16 & 7 \\
+\hline
+MobileNetV3-Small \cite{mobilenetv3} & Generic mobile CNN; ImageNet & 576 & 3.7 & 5 \\
+\hline
+CLIP ViT-B/32 \cite{openclip} & Generic image--text transformer; OpenAI weights & 512 & -- & 0 \\
+\hline
+\end{tabular}}
+\label{tab:extractors}
+\end{center}
+\end{table}
+
+\section{Experiments and Results}
+
+% Placed here, on page 5, so it floats to the top of page 6 (a figure* lands on the page after its source).
+\begin{figure*}[t]
+\centering
+\input{plots/pi_summary.tex}
+\caption{The 16 variants run on both galleries, on the RPi CM5 in one view: Rank-5 with one photo (curated gallery; diamonds: the full
+91-member gallery), power while running (dashed: the 5 W target),
+and model file size (dashed: the 100 MB target).}
+\label{fig:summary}
+\end{figure*}
+
+\subsection{Measurement Protocol}\label{sec:protocol}
+% Spec: describe how measurements were taken (tools, number of runs, warm-up, input sizes). In full: addendum J.3.
+Measurements occurred in two phases: initial fast testing and model selections on the GPU (cached embeddings, k-fold analysis),
+  then executed on both Pi machines via benchmarking script.
+
+Latency was measured by \texttt{time.perf\_counter} per variant stage in \texttt{util/pi\_identify.py}; 3 warm-up calls,
+        input $224 \times 224 \times 3$, 4 threads, 3 runs each.
+        Mean, median, and p95 are calculated over all tested photos.
+
+Both Pi devices utilize headless versions of Raspberry Pi OS (Lite), with only an ssh connection to impact timings (no display
+  or GUI load).
+
+Memory and power metrics utilize peak RSS; a USB-C meter~\cite{powerz}, filmed, read every 2 s inside each photo loop
+    (runs under 8 s: the highest of three mid-run frames; under 3 s: no reading).
+    J / photo = mean W $\times$ s per photo.
+
+Each device runs 28 variants three times on the curated gallery (60 members, 132 photos) and 16 of them on the full gallery (91 members,
+    968 queries), plus a 1 / 2 / 4-thread sweep, the detectors on the mixed photos, and the QAT models.
+Each run waits for the CPU to reach 55~$^\circ$C first (the first RPi CM5 runs did not, and started at
+    41--61~$^\circ$C).
+
+\subsection{Results}\label{sec:edge}\label{sec:tradeoffs}\label{sec:cropabl}\label{sec:top5}\label{sec:head}\label{sec:strangers}\label{sec:headnone}
+% One pass down the pipeline: stages 1-4, and inside each stage one bullet per pipeline component.
+% Tables and the full bullets: addendum G (model selection), H and I (detection, matching, unknowns), E.5 (optimization).
+% The five subsections this replaced, as they were: addendum K.5.
+
+\IfFileExists{plots/pi_pareto_cm5.tex}{
+\begin{figure*}[t]
+\centering
+\input{plots/pi_pareto_cm5.tex}
+\caption{Rank-5 against end-to-end latency on the RPi CM5, with one photo per identification (left) and three (right).
+Per feature extractor: its best Rank-5 variant and its most Rank-5 per watt, chosen at one photo and shown in both.
+Line: the Pareto front of each panel.
+Dashed line: the 500 ms target.}
+\label{fig:pareto}
+\end{figure*}
+}{}
+
+\IfFileExists{plots/pi_energy_cm5.tex}{
+\begin{figure}[htbp]
+\centering
+\input{plots/pi_energy_cm5.tex}
+\caption{Energy per photo on the RPi CM5 for the same 16 variants (one photo, curated gallery; log scale).}
+\label{fig:energy}
+\end{figure}
+}{}
+
+
+\subsubsection{Initial Performance Comparisons and Model Selection}
+\begin{itemize}
+\item \textbf{Feature extractor:}
+        Feature extraction on whole photos for each variant reached Rank-5 0.84--0.88, while Rank-1 had clearer separation (BioCLIP
+        0.73 best, CLIP 0.57) on initial baseline accuracy tests.
+        On the harder hand cropped, multi plant photos the plant-trained models lead by 0.08--0.14 on Rank-1 accuracy; somewhat
+         intuitive though less impactful than expected.
+        CLIP is the generic counterpart to BioCLIP.
+        It was last at Rank-1 on whole photos, and on crops no better than EfficientNet-B0 (Rank-5 0.75 for both) despite
+            being the second-largest model so it was cut.
+        This seemed to be a point of evidence towards an advantage in the botanically trained models (for transformer architectures).
+        The other four go on, with each one's uncompressed float32 LiteRT file as its baseline.
+\item \textbf{Matching:} the prototype + nearest neighbor approach was best for four of the five with no extra forward
+        pass adding 0.03--0.08 Rank-5 above the other approaches, a small gain but a steady one.
+        Using more than one photo check is the largest gain of all ($+0.09$ to $+0.21$ Rank-5).
+        The trained matching head was cut as well: Rank-1 $+0.03$ to $+0.11$, but only for members enrolled before training.
+\item \textbf{Unknown Members:} one cosine threshold was not enough to reliably distinguish a new plant in the same garden from a member (AUROC
+        0.60--0.69).
+        However, it does reject outside photos (iNaturalist~\cite{inat}, 0.88--0.99), which measures where a photo came from.
+\item \textbf{Transformers (BioCLIP, Pl@ntNet):} dynamic range quantization was super effective: a quarter of the file size,
+        the same Rank-5 on both unpruned models (within 0.023 over all eight pairs, pruned ones included) and $1.7$--$2.6\times$ faster on the Pi (BioCLIP 345 $\rightarrow$ 88 MB)!
+        Depth pruning: Section~\ref{sec:sensitivity}.
+        QAT did not improve on it: Rank-5 0.864 with dynamic range against 0.894 without, and int8 stays broken
+        (0.288) whatever the converter settings.
+        On the full gallery no quantized variant beats its float32 original (dynamic range costs 0.002--0.011).
+\item \textbf{CNNs (EfficientNet-B0, MobileNetV3-Small):} channel pruning at 25\% makes EfficientNet-B0 22\%
+        smaller and its model call 25.5 $\rightarrow$ 20.0 ms for $-0.02$ Rank-5.
+        The label-free fine-tuning recovered a significant amount: Rank-1 0.22 as pruned, 0.44 after (0.45 unpruned).
+        50\% of channels gives 8.9 MB and 32 ms at Rank-5 0.780, 75\% breaks it (0.432), and 25\% without
+        the fine-tune scores 0.735 against 0.841 with it.
+
+        \par\smallskip
+        The int8 EfficientNet-B0 variant model call was $4.2\times$ faster for $-0.04$ Rank-5: an incredibly cheap improvement on the curated gallery.
+        On the full gallery int8 costs EfficientNet-B0 0.134 Rank-5 (0.803 $\rightarrow$ 0.669), against 0.04 on the curated gallery.
+
+        \par\smallskip
+        MobileNetV3-Small int8 (1.2 MB, 0.818, 22 ms) and 0.75 width (2.3 MB, 0.811, 20 ms) are no faster than float32
+        (0.833, 20 ms): no better small variant.
+        The int8 file ran without XNNPACK (the delegate refused it), so its time is not comparable with the others.
+\item \textbf{Detectors} (recall / precision against 317 hand boxes): Faster R-CNN 0.48 / 0.55; the patch head
+        0.46--0.48 / 0.15--0.18, for 0.4--0.9 MB and no second model.
+\item \textbf{Detectors on the device} (101 mixed photos; share of the in-frame members in the top five):
+        desktop-made boxes reach 0.60--0.75; on the device itself the patch head reaches 0.63--0.67 and a $2 \times 2$
+        grid of tiles 0.48--0.67.
+        The cost is time: with the patch head a photo takes 482 ms (Pl@ntNet) or 1{,}077 ms (BioCLIP), against 93
+        and 164 ms for the whole frame.
+\item \textbf{GinJinn2, kept off the device for resource constraints:} as LiteRT it is 167 MB and takes 2.2 s per
+        photo on the desktop CPU (ResNet-50, $1088 \times 1088$ input), over both the 100 MB and the 500 ms target
+        before it reaches the Pi.
+        Its desktop-made boxes are still scored on the device (above).
+\end{itemize}
+
+\subsubsection{Selected for the Device}
+Four feature extractors met the requirements (BioCLIP, Pl@ntNet, EfficientNet-B0, MobileNetV3-Small), each with its float32 LiteRT
+    file as the baseline, matched by prototype + nearest neighbor and scored with one, two and three photos.
+The trained head was left out, and we don't apply the unknown cutoff so we can have full performance analysis results.
+The whole frame is used primarily, with object detection kept as an optional stage.
+
+The optimizations are considered as variants, 28 in all: float32 and dynamic range for every model, depth pruning
+    for the transformers (with and without quantization), channel pruning for EfficientNet-B0 (25 / 50 / 75\%), int8
+    for both CNNs, and the 0.75-width and minimalistic MobileNetV3-Small.
+A quantization-aware trained Pl@ntNet is run on top of the 28 (Section~\ref{sec:opt}).
+
+\subsection{On the Device}
+% All tables and the full bullets: addendum J.4.
+\begin{table}[!htb]
+\caption{Lowest and Highest of the 28 Variants on the RPi CM5 (One Photo, Curated Gallery)}
+\begin{center}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|L{1.3cm}|L{2.95cm}|L{2.95cm}|}
+\hline
+\textbf{Metric} & \textbf{Lowest} & \textbf{Highest} \\
+\hline
+Rank-5 & 0.432: EfficientNet-B0, $-$75\% channels & 0.894: BioCLIP and Pl@ntNet, float32 and dynamic range \\
+\hline
+Rank-1 & 0.235: EfficientNet-B0, $-$75\% channels & 0.727: BioCLIP dynamic range, $-$2 blocks \\
+\hline
+Latency & 20 ms (p95 21): MobileNetV3-Small minimalistic and 0.75 width & 359 ms (p95 380): BioCLIP float32 \\
+\hline
+Photos per second & 2.8: BioCLIP float32 & 50: MobileNetV3-Small minimalistic and 0.75 width \\
+\hline
+Model file & 1.1 MB: MobileNetV3-Small dynamic range & 345 MB: BioCLIP float32 \\
+\hline
+Power & 3.6 W: MobileNetV3-Small 0.75 width & 9.8 W: BioCLIP float32 \\
+\hline
+Energy per photo & 0.07 J: MobileNetV3-Small 0.75 width & 3.5 J: BioCLIP float32 \\
+\hline
+Peak memory & 66 MB: MobileNetV3-Small int8 & 733 MB: BioCLIP float32 \\
+\hline
+Highest CPU temperature & 46 $^\circ$C: MobileNetV3-Small 0.75 width & 69 $^\circ$C: BioCLIP dynamic range, $-$2 blocks \\
+\hline
+\end{tabular}}
+\label{tab:ranges}
+\end{center}
+\end{table}
+Table~\ref{tab:ranges} gives the variant at each end of every measure, over all 28 (Fig.~\ref{fig:energy} plots energy for 16); idle
+    power is 1.7--2.1 W.
+Outside the 28, the broken int8 Pl@ntNet files score lower still (Rank-5 0.167; 0.288 after QAT).
+The 0.75-width power is read from 3 s runs and the Pi 5 reads 4.3 W for it, so the floor is 3.6--4.1 W.
+Without the float32 BioCLIP files (pruned: 407--624 MB), peak memory tops out at 241 MB.
+The Pi 5 without a fan throttled (87.5 $^\circ$C; BioCLIP float32 397 $\rightarrow$ 500 ms, 3.8 vs 3.6 J per photo);
+    cooled, it is within 2\% of the RPi CM5.
+
+\begin{itemize}
+\item \textbf{Time:} every photo pays 17--18 ms to decode and resize and under 0.5 ms to match; the rest is the
+        feature extractor (11--95\% of the total).
+        Model choice is our primary efficiency lever.
+\item \textbf{Work per second} (Table~\ref{tab:work}, in the appendix; G = $10^9$ multiply-adds, counted
+        from the LiteRT file): about 50 G/s for the transformers in float32, 100--150 with
+        dynamic range; 13--23 for the CNNs, 63 for EfficientNet-B0 int8.
+        Pruning leaves the rate unchanged, so time falls with the work removed.
+\item \textbf{Threads} (1 / 2 / 4 threads): four threads buy the transformers 2.2--2.7$\times$ (BioCLIP dynamic
+        range 368 $\rightarrow$ 136 ms) and the CNNs 1.1--1.6$\times$.
+        Power rises with threads (BioCLIP 4.1 $\rightarrow$ 7.2 W) but energy per photo still falls (1.49
+        $\rightarrow$ 0.99 J).
+\end{itemize}
+
+\subsection{Sensitivity and Failure Modes}\label{sec:sensitivity}
+% Full bullets: addendum J.5.
+\begin{itemize}
+\item \textbf{Full gallery} (91 members, 968 queries; 16 variants): float32 Rank-5 with one photo is 0.847
+        BioCLIP, 0.823 Pl@ntNet, 0.803 EfficientNet-B0, 0.686 MobileNetV3-Small; with 3 photos 0.86--0.95.
+        Against the curated-gallery score, the small and pruned variants fall furthest (MobileNetV3-Small $-0.15$,
+        BioCLIP $-0.05$).
+\item \textbf{Crop vs whole photo:} BioCLIP is the same on both (Rank-1 0.59 / 0.58); every other model is 0.07--0.16
+        better on whole photos.
+\item \textbf{Single-member photos:} the whole image did just as well (best detector $+0.01$ Rank-1, worst $-0.22$), so
+        detection stays optional and the timed runs use the whole frame.
+\item \textbf{Mixed photos:} hand cropped examples found the member 1.4--2.1$\times$ as often as the whole frame (BioCLIP 0.61 vs
+        0.33), so we use this as a ceiling for any detection model.
+\item \textbf{Depth pruning:} dropping blocks costs BioCLIP Rank-5 at a roughly linear scale (6 dropped: 78 ms at
+        0.856) and Pl@ntNet significantly more (0.818, 0.765 at $-2$, $-6$ blocks); the recovery training that helps
+        BioCLIP makes Pl@ntNet worse.
+        Without quantization, pruned BioCLIP keeps about the same Rank-5 (0.879 / 0.864 / 0.856 at $-2$ / $-4$ /
+        $-6$ blocks) but takes 296 / 245 / 188 ms, against 118 / 98 / 78 ms with dynamic range.
+        Pl@ntNet at $-4$ blocks with dynamic range: 0.818 in 50 ms, level with $-2$ (0.818, 57 ms).
+\item \textbf{Mistakes stay in the species:} 25\% of BioCLIP's wrong answers are the right species, against 12\% for
+        MobileNetV3-Small.
+        The plant-trained models know the species better than the individual.
+\end{itemize}
+
+\sectiondivider
+\section{Conclusion}
+
+% Loose outline: key results, what was learned, limits, future work.
+\subsection{Key Results}
+A whole-photo, label-free pipeline re-identifies individual garden plants on a Raspberry Pi: Rank-5 0.83--0.89
+        with one photo for each extractor's best variant (curated gallery), and up to 0.95 with two photos (0.93 with three).
+Both our Pi devices showed similar readings with small variations in efficiency and accuracies matched GPU tested models
+  minus small noise variations.
+The 500 ms target was met by all 28 with one photo (worst p95 380 ms) and by 24 with three, 100 MB by 24
+  (the float32 BioCLIP files are 175--345 MB).
+Of the 28, the 5 W target was only met by the five MobileNetV3-Small variants and EfficientNet-B0 int8.
+
+
+The highly specialized botanical models exhibited better accuracy and overall results, but at significantly higher cost.
+It helped most on the hard cases (crops, Rank-1), and much less on whole photos at Rank-5.
+Detection is optional for one plant per photo and important/necessary for multi-plant images, where no detector was able to match
+        the manually cropped ones.
+
+Quantization is a cheap lever and it has extra impact on edge devices: dynamic range gives a quarter of the size and
+        $1.7$--$2.6\times$ the speed on the Pi for at most 0.023 Rank-5 on the transformers (none unpruned), against 1.2$\times$ on the desktop.
+Pruning is model-specific: BioCLIP gives up accuracy gradually with depth, Pl@ntNet does not, and recovery
+        training helps only where there is something left to recover.
+
+Ultimately, three different variants shape the design space (Table~\ref{tab:top3}, in the appendix):
+ BioCLIP with dynamic range sits at the most accurate and heaviest corner (Rank-5 0.894, Rank-1 0.720; 88 MB, 136 ms,
+    7.8 W), followed closely by Pl@ntNet in accuracy (the same Rank-5, Rank-1 0.652).
+ MobileNetV3-Small is the smallest and most efficient (1.1 MB with dynamic range, 0.07 J per photo at 0.75 width; all
+    five of its variants run in 20--22 ms at 3.6--4.1 W for Rank-5 0.81--0.83).
+ Pl@ntNet with dynamic range (0.894, 63 ms, 23 MB, 0.41 J) and EfficientNet-B0 float32 (0.856, 43 ms, 16 MB, 0.26 J)
+    sit somewhere in a balanced middle.
+
+Heat is a serious design constraint: an uncooled Pi 5 throttles on BioCLIP float32, which by itself is close to
+    enough reason to rule that model out without further reduction.
+More so in the summer months on an edge device!
+With such a decent Rank-5 score and high efficiency, the MobileNetV3-Small variant on 3 photos seems like a clear winner,
+  leading the pareto front (Fig.~\ref{fig:pareto}), but as we see more difficult images it starts to lose effectiveness.
+The cost of viewing 3 photos also needs to be considered: $3 \times 0.083 = 0.25$ J and 53 ms on MobileNetV3-Small, against 0.41 J and 63 ms
+        for one Pl@ntNet photo: about 60\% of the energy and $+0.02$ Rank-5 (0.917 against 0.894), not counting the
+        time to take the photos.
+Choosing a clear winner depends on the constraints of a deployed device and the exact operational situation.
+
+% Highlighted box: the operating point.
+\par\smallskip\noindent
+\fcolorbox{black}{gray!12}{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{%
+    \textbf{Operating Point}\par\smallskip
+    \textbf{For accuracy:} Pl@ntNet with dynamic range quantization: Rank-5 0.89 with one photo, 63 ms, 23 MB,
+        6.5 W (over the 5 W target but reasonable).\par\smallskip
+    \textbf{For efficiency:} MobileNetV3-Small with 2--3 photos: Rank-5 0.89--0.92 in 38--53 ms, 3.7 MB,
+        under 5 W.}}
+\par\smallskip
+
+
+\subsection{Future Work}
+\subsubsection{Generalizability}
+The results come from one garden, one season, and one phone, and a new plant in the
+        same garden is relatively indistinguishable, so I don't claim any generalizability or ``production-readiness'' of the system.
+        The generic models did encouragingly well, so the next steps are more gardens and seasons, a better
+        ``unknown'' cutoff, and extending the same pipeline beyond plants to other structures.
+
+\subsubsection{Tweaks and Tuning}
+Multiple points in our pipeline and amongst our model variants showed promise but need further
+        tweaking to be effective.
+        A small enough detector to run ahead of feature extraction efficiently on photos with several plants should help
+          bump model performance further.
+        A converter path with norm and attention for our transformer models to help QAT work appropriately could make them
+          more competitive with smaller ones.
+
+        Directing training more towards rank-5 accuracy would stop pushing once a member is in the top 5, and recovery training
+          could use a stronger teacher, e.g. distilling BioCLIP into EfficientNet-B0 could help improve smaller models even further.
+
+\subsubsection{Prototyping}
+Our promising results with the efficient models suggest an implementation utilizing a small model
+            with more photos, fed by a periodic stream or burst from the camera, for the most accuracy per joule.
+            Building out a prototype of this model would provide useful and interesting in-situ results.
+
+\section*{Code and Supplementary Material}
+\begin{itemize}
+\item \url{https://github.com/lgcsu/osr_leaf}
+\item Notebooks (development and methodology), benchmark and setup scripts, label rename log, device results.
+\item Models and weights are not included in repository but can be generated via example code.
+\item Contact author for further resources not publicly available.
+\end{itemize}
+
+\section*{Project Videos}
+\begin{itemize}
+\item 5-minute presentation:\\
+        {\footnotesize\url{https://colostate-my.sharepoint.com/:v:/g/personal/lbanks_colostate_edu/IQDTEiqLe-RdTJtOEghKebCuAQwzbrCMJADvJzRMLm0_IWw}}
+\item 30-second demo, system running live on the Pi:\\
+        {\footnotesize\url{https://colostate-my.sharepoint.com/:v:/g/personal/lbanks_colostate_edu/IQDvdvGh2tOyTJKKd052LUFVAX3paTxvLUtha5PqxBamjKM?e=ys3u9T}}
+\end{itemize}
+
+\appendix
+\section*{Supplementary Tables}
+% Moved from On the Device.
+\begin{table}[H]
+\caption{Work per Model Call and Work Done per Second on the RPi CM5 (4 Threads). G = $10^9$ Multiply-Adds, Counted From the LiteRT File}
+\begin{center}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Variant} & \textbf{G} & \textbf{Pi ms} & \textbf{Pi G/s} \\
+\hline
+BioCLIP float32 & 17.6 & 341 & 52 \\
+BioCLIP dyn. & 17.6 & 118 & 149 \\
+BioCLIP dyn., $-$6 blk & 8.8 & 60 & 147 \\
+\hline
+Pl@ntNet float32 & 4.7 & 99 & 47 \\
+Pl@ntNet dyn. & 4.7 & 45 & 104 \\
+Pl@ntNet dyn., $-$6 blk & 2.4 & 23.8 & 100 \\
+\hline
+EffNet-B0 float32 & 0.38 & 25.5 & 15 \\
+EffNet-B0 $-$25\% ch. & 0.30 & 20.0 & 15 \\
+EffNet-B0 int8 & 0.38 & 6.1 & 63 \\
+\hline
+MobNetV3-S float32 & 0.055 & 2.7 & 20 \\
+MobNetV3-S minimal. & 0.051 & 2.2 & 23 \\
+\hline
+\end{tabular}}
+\label{tab:work}
+\end{center}
+\end{table}
+
+\begin{table}[H]
+\caption{Top Three Variants per Goal on the RPi CM5 (One Photo, Curated Gallery, 4 Threads)}
+\begin{center}
+{\scriptsize\setlength{\tabcolsep}{1.4pt}
+\begin{tabular}{|l|c|c|c|r|r|r|r|r|r|r|r|}
+\hline
+\textbf{Variant} & \textbf{R-5} & \textbf{R-1} & \textbf{MRR} & \textbf{ms} & \textbf{p95} & \textbf{/s} & \textbf{MB} & \textbf{W} & \textbf{J} & \textbf{Mem} & \textbf{$^\circ$C} \\
+\hline
+\multicolumn{12}{|l|}{\textit{Accuracy: highest Rank-5 (tied at 0.894)}} \\
+\hline
+BioCLIP dyn. & .894 & .720 & .791 & 136 & 141 & 7.3 & 88.2 & 7.8 & 1.07 & 241 & 67 \\
+BioCLIP float32 & .894 & .705 & .786 & 359 & 380 & 2.8 & 345 & 9.8 & 3.53 & 733 & 68 \\
+Pl@ntNet float32 & .894 & .621 & .746 & 117 & 124 & 8.5 & 87.0 & 8.4 & 0.98 & 241 & 61 \\
+\hline
+\multicolumn{12}{|l|}{\textit{Balance: on the Rank-5 / latency front, between the two ends}} \\
+\hline
+Pl@ntNet dyn. & .894 & .652 & .755 & 63 & 65 & 15.8 & 22.9 & 6.5 & 0.41 & 118 & 58 \\
+EffNet-B0 float32 & .856 & .621 & .716 & 43 & 44 & 23.2 & 16.0 & 6.0 & 0.26 & 115 & 62 \\
+EffNet-B0 $-$25\% ch. & .841 & .636 & .718 & 38 & 39 & 26.4 & 12.5 & 5.6 & 0.21 & 100 & 60 \\
+\hline
+\multicolumn{12}{|l|}{\textit{Efficiency and size: least energy per photo and smallest files}} \\
+\hline
+MobNetV3-S 0.75 width & .811 & .583 & .677 & 20 & 21 & 50.4 & 2.3 & 3.6 & 0.07 & 75 & 46 \\
+MobNetV3-S minimal. & .833 & .598 & .698 & 20 & 21 & 50.4 & 1.7 & 4.0 & 0.08 & 74 & 51 \\
+MobNetV3-S dyn. & .833 & .591 & .698 & 21 & 22 & 46.8 & 1.1 & 3.9 & 0.08 & 74 & 52 \\
+\hline
+\end{tabular}}
+\label{tab:top3}
+\end{center}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\columnwidth]{../media/liquid_cooling_1.jpg}
+\caption{Custom liquid cooling solution.}
+\label{fig:cooling}
+\end{figure}
+
+\section*{AI Use Statement}
+% Required, not counted toward the page limit: tools used, what they were used for, representative prompts.
+\begin{itemize}
+\item \textbf{Tool:} Claude Code (Anthropic).
+\item \textbf{Used for:}
+    \begin{itemize}
+    \item Label clean-up scripts (dedupe / sort / rename tags in file names) and the rename log.
+    \item Helper scripts: sync to the GPU desktop, environment upgrade, Label Studio launcher and task builder, converter
+            environment.
+    \item Edits to the data loader and k-fold code in the notebooks' modules; debugging environment errors.
+    \item Report skeleton: section outline and bullet notes from the work log, results edited and prose written by human
+            author, Lena Gray.
+    \end{itemize}
+\item \textbf{Not used for:} measurements or results; all reported numbers come from manual runs.
+\item \textbf{Representative prompt:} ``Our plot is too busy, let's only include the most accurate and most efficient
+        version of each model''
+\end{itemize}
+
+\begin{thebibliography}{00}
+\bibitem{bioclip} S.
+        Stevens \emph{et al.}, ``BioCLIP: A vision foundation model for the tree of life,'' in Proc.
+        IEEE/CVF Conf.
+        Comput.
+        Vis.
+        Pattern Recognit.
+        (CVPR), 2024, arXiv:2311.18803.
+\bibitem{bioclipweights} S.
+        Stevens \emph{et al.}, BioCLIP model weights, Hugging Face, 2023, doi:10.57967/hf/1511. [Online].
+        Available: \url{https://huggingface.co/imageomics/bioclip}
+\bibitem{digikam} digiKam Team, ``digiKam: Professional photo management with the power of open source,'' KDE. [Online].
+        Available: \url{https://www.digikam.org/}.
+        Accessed: Dec.
+        14, 2026.
+\bibitem{efficientnet} M.
+        Tan and Q.
+        V.
+        Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in Proc.
+        36th Int.
+        Conf.
+        Mach.
+        Learn.
+        (ICML), 2019, arXiv:1905.11946.
+\bibitem{ginjinn} T.
+        Ott, C.
+        Palm, R.
+        Vogt, and C.
+        Oberprieler, ``GinJinn: An object-detection pipeline for automated feature extraction from herbarium specimens,''
+        Appl.
+        Plant Sci., 2020. [Online].
+        Available: \url{https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/aps3.11351}
+\bibitem{ginjinn2} T.
+        Ott and U.
+        Lautenschlager, ``GinJinn2: Object detection and segmentation for ecology and evolution,'' Methods Ecol.
+        Evol., 2022. [Online].
+        Available: \url{https://github.com/AGOberprieler/GinJinn2}
+\bibitem{plantnet} Pl@ntNet. [Online]. Available: \url{https://plantnet.org/en/}
+\bibitem{plantnetcode} Pl@ntNet, ``Pl@ntNet-300K,'' GitHub repository. [Online].
+        Available: \url{https://github.com/plantnet/PlantNet-300K}.
+        Accessed: Dec.
+        15, 2026.
+\bibitem{powerz} ChargerLAB, ``ChargerLAB POWER-Z C240,'' POWER-Z. [Online].
+        Available: \url{https://www.power-z.com/products/chargerlab-power-z-c240}.
+        Accessed: Dec.
+        14, 2026.
+\bibitem{inat} iNaturalist contributors, ``iNaturalist Open Data,'' iNaturalist. [Online].
+        Available: \url{https://registry.opendata.aws/inaturalist-open-data}.
+        Accessed: Dec.
+        14, 2026.
+\bibitem{mobilenetv3} A.
+        Howard \emph{et al.}, ``Searching for MobileNetV3,'' in Proc.
+        IEEE/CVF Int.
+        Conf.
+        Comput.
+        Vis.
+        (ICCV), 2019, arXiv:1905.02244.
+\bibitem{openclip} G.
+        Ilharco \emph{et al.}, ``OpenCLIP,'' v0.1, Zenodo, 2021, doi:10.5281/zenodo.5143773. [Online].
+        Available: \url{https://github.com/mlfoundations/open_clip}
+\bibitem{openset1} S.
+        Liao, Z.
+        Mo, J.
+        Zhu, Y.
+        Hu, and S.
+        Z.
+        Li, ``Open-set person re-identification,'' 2014, arXiv:1408.0872. [Online].
+        Available: \url{https://arxiv.org/abs/1408.0872}
+\bibitem{openset3} M.
+        Yao \emph{et al.}, ``Identity-conditioned score fusion for open-set person re-identification,'' 2026,
+        arXiv:2610.07366. [Online].
+        Available: \url{https://arxiv.org/html/2610.07366v1}
+\bibitem{torchvision} TorchVision maintainers and contributors, ``TorchVision: PyTorch's computer vision library,''
+        GitHub repository, 2016. [Online].
+        Available: \url{https://github.com/pytorch/vision}
+\bibitem{yolo} S.
+        Kamalesh Kanna, R.
+        Kumaraperumal, P.
+        Pazhanivelan, R.
+        Jagadeeswaran, and P.
+        C.
+        Prabu, ``YOLO deep learning algorithm for object detection in agriculture: a review,'' J.
+        Agric.
+        Eng., vol.
+        55, no.
+        4, 2024. [Online].
+        Available: \url{https://www.agroengineering.org/jae/article/view/1641}
+\end{thebibliography}
+
+\end{document}

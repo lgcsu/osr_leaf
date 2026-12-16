@@ -12,6 +12,7 @@
 #   weights/*.tflite   converted models, ready for the Pi          -> weights/
 #   weights/*.pth      small trained weights (the plant detector)  -> weights/
 #   data/pi/           bundles for the Pi, if any are packed       -> data/pi/   (scripts/sync.sh sends them on)
+#   data/pi_mixed/     mixed-photo bundles (util/pi_pack_mixed.py) -> data/pi_mixed/   (the same)
 #   results/pack/      logs of scripts/helena_pack.sh runs            -> results/pack/
 #   data/crops/        box crops (CROPS=1)                         -> data/crops/
 #   data/negatives/    iNaturalist credits: attribution.csv, ATTRIBUTION.md (always)
@@ -46,6 +47,13 @@ if ssh "$REMOTE" "test -d ${SRC}/data/pi"; then
     rsync -av --update --mkpath --progress "$@" "${REMOTE}:${SRC}/data/pi/" ./data/pi/
 else
     echo "==> Pi bundles: no data/pi/ on helena yet (run util/pi_pack.py there)"
+fi
+
+if ssh "$REMOTE" "test -d ${SRC}/data/pi_mixed"; then
+    echo "==> mixed-photo bundles <- ${REMOTE}:${SRC}/data/pi_mixed/"
+    rsync -av --update --mkpath --progress "$@" "${REMOTE}:${SRC}/data/pi_mixed/" ./data/pi_mixed/
+else
+    echo "==> mixed-photo bundles: no data/pi_mixed/ on helena yet (run util/pi_pack_mixed.py there)"
 fi
 
 if ssh "$REMOTE" "test -d ${SRC}/results/pack"; then
@@ -89,6 +97,6 @@ else
 fi
 
 echo "==> done. Here now:"
-for d in data/cache weights data/pi data/crops data/negatives; do
+for d in data/cache weights data/pi data/pi_mixed data/crops data/negatives; do
     [ -d "$d" ] && echo "    $d: $(find "$d" -type f | wc -l) files, $(du -sh "$d" | cut -f1)"
 done

@@ -1,0 +1,576 @@
+{
+  "bundle": "efficientnet_b0",
+  "model": "efficientnet_b0.tflite",
+  "model_mb": 16.048984,
+  "detector": "frcnn_plant.pth",
+  "detector_mb": 76.020367,
+  "scoring": "proto+nn",
+  "ways": {
+    "whole": {
+      "photos": 101,
+      "crops_per_photo": 1.0,
+      "in_top_n": 0.3468613861386139,
+      "in_top_5": 0.4744207920792079,
+      "top1_right": 0.49504950495049505,
+      "crop_picks_in_frame": 0.49504950495049505,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 8.709306930693069,
+          "p50": 8.73,
+          "p95": 8.92,
+          "max": 9.59
+        },
+        "model": {
+          "mean": 39.159108910891085,
+          "p50": 38.89,
+          "p95": 47.54,
+          "max": 50.8
+        },
+        "score": {
+          "mean": 1.58019801980198,
+          "p50": 1.54,
+          "p95": 1.64,
+          "max": 4.63
+        },
+        "total": {
+          "mean": 59.04693069306931,
+          "p50": 58.85,
+          "p95": 66.49,
+          "max": 70.75
+        }
+      }
+    },
+    "pad": {
+      "photos": 101,
+      "crops_per_photo": 1.0,
+      "in_top_n": 0.3735950495049505,
+      "in_top_5": 0.488940594059406,
+      "top1_right": 0.6039603960396039,
+      "crop_picks_in_frame": 0.6039603960396039,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 11.852079207920792,
+          "p50": 11.74,
+          "p95": 12.41,
+          "max": 12.77
+        },
+        "model": {
+          "mean": 39.6780198019802,
+          "p50": 39.3,
+          "p95": 47.61,
+          "max": 56.24
+        },
+        "score": {
+          "mean": 1.5595049504950493,
+          "p50": 1.54,
+          "p95": 1.65,
+          "max": 2.49
+        },
+        "total": {
+          "mean": 62.68762376237625,
+          "p50": 62.35,
+          "p95": 69.58,
+          "max": 78.41
+        }
+      }
+    },
+    "hand": {
+      "photos": 101,
+      "crops_per_photo": 3.1386138613861387,
+      "in_top_n": 0.6023108910891088,
+      "in_top_5": 0.748681188118812,
+      "top1_right": 0.7821782178217822,
+      "crop_picks_in_frame": 0.6593059936908517,
+      "crop_rank1_own_member": 0.5331230283911672,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 14.515346534653462,
+          "p50": 14.32,
+          "p95": 22.92,
+          "max": 30.07
+        },
+        "model": {
+          "mean": 122.0621782178218,
+          "p50": 114.36,
+          "p95": 225.27,
+          "max": 245.03
+        },
+        "score": {
+          "mean": 5.0134653465346535,
+          "p50": 4.62,
+          "p95": 9.28,
+          "max": 10.88
+        },
+        "total": {
+          "mean": 151.190099009901,
+          "p50": 145.64,
+          "p95": 266.6,
+          "max": 281.08
+        }
+      }
+    },
+    "tiles": {
+      "photos": 101,
+      "crops_per_photo": 5.0,
+      "in_top_n": 0.507589108910891,
+      "in_top_5": 0.6656772277227723,
+      "top1_right": 0.6732673267326733,
+      "crop_picks_in_frame": 0.5405940594059406,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 26.16089108910891,
+          "p50": 26.04,
+          "p95": 26.69,
+          "max": 34.78
+        },
+        "model": {
+          "mean": 194.70366336633663,
+          "p50": 193.92,
+          "p95": 219.65,
+          "max": 226.82
+        },
+        "score": {
+          "mean": 7.789900990099009,
+          "p50": 7.73,
+          "p95": 8.1,
+          "max": 10.64
+        },
+        "total": {
+          "mean": 238.2531683168317,
+          "p50": 237.17,
+          "p95": 264.33,
+          "max": 275.55
+        }
+      }
+    },
+    "frcnn": {
+      "photos": 101,
+      "crops_per_photo": 2.5841584158415842,
+      "in_top_n": 0.4993386138613861,
+      "in_top_5": 0.6693079207920793,
+      "top1_right": 0.7128712871287128,
+      "crop_picks_in_frame": 0.6283524904214559,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 12.971980198019805,
+          "p50": 11.68,
+          "p95": 20.94,
+          "max": 50.59
+        },
+        "model": {
+          "mean": 99.03138613861387,
+          "p50": 104.46,
+          "p95": 162.58,
+          "max": 171.89
+        },
+        "score": {
+          "mean": 4.175247524752475,
+          "p50": 4.56,
+          "p95": 6.23,
+          "max": 13.25
+        },
+        "total": {
+          "mean": 125.77762376237625,
+          "p50": 127.26,
+          "p95": 197.75,
+          "max": 228.74
+        }
+      }
+    },
+    "ginjinn": {
+      "photos": 101,
+      "crops_per_photo": 3.722772277227723,
+      "in_top_n": 0.502639603960396,
+      "in_top_5": 0.6938950495049506,
+      "top1_right": 0.7029702970297029,
+      "crop_picks_in_frame": 0.4920212765957447,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 14.824950495049507,
+          "p50": 13.69,
+          "p95": 26.15,
+          "max": 41.68
+        },
+        "model": {
+          "mean": 144.31138613861387,
+          "p50": 149.16,
+          "p95": 176.03,
+          "max": 191.38
+        },
+        "score": {
+          "mean": 5.870792079207923,
+          "p50": 6.14,
+          "p95": 6.43,
+          "max": 9.61
+        },
+        "total": {
+          "mean": 174.60702970297027,
+          "p50": 180.96,
+          "p95": 211.82,
+          "max": 222.13
+        }
+      }
+    },
+    "patch-cluster-bioclip": {
+      "photos": 101,
+      "crops_per_photo": 3.9405940594059405,
+      "in_top_n": 0.4811881188118811,
+      "in_top_5": 0.6089108910891089,
+      "top1_right": 0.693069306930693,
+      "crop_picks_in_frame": 0.542713567839196,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 24.776732673267322,
+          "p50": 24.95,
+          "p95": 30.64,
+          "max": 33.29
+        },
+        "model": {
+          "mean": 152.0651485148515,
+          "p50": 150.88,
+          "p95": 175.23,
+          "max": 190.52
+        },
+        "score": {
+          "mean": 6.27138613861386,
+          "p50": 6.19,
+          "p95": 7.66,
+          "max": 9.29
+        },
+        "total": {
+          "mean": 192.7127722772277,
+          "p50": 191.14,
+          "p95": 216.91,
+          "max": 235.4
+        }
+      }
+    },
+    "patch-cluster-plantnet": {
+      "photos": 101,
+      "crops_per_photo": 4.0,
+      "in_top_n": 0.5255782178217822,
+      "in_top_5": 0.6389465346534654,
+      "top1_right": 0.7029702970297029,
+      "crop_picks_in_frame": 0.5841584158415841,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 27.30188118811881,
+          "p50": 27.4,
+          "p95": 31.56,
+          "max": 33.71
+        },
+        "model": {
+          "mean": 154.46801980198023,
+          "p50": 153.48,
+          "p95": 176.68,
+          "max": 190.48
+        },
+        "score": {
+          "mean": 6.287425742574257,
+          "p50": 6.18,
+          "p95": 6.73,
+          "max": 9.29
+        },
+        "total": {
+          "mean": 197.6556435643564,
+          "p50": 195.82,
+          "p95": 221.08,
+          "max": 230.44
+        }
+      }
+    },
+    "patch-head-bioclip": {
+      "photos": 101,
+      "crops_per_photo": 3.9405940594059405,
+      "in_top_n": 0.5391059405940594,
+      "in_top_5": 0.6462079207920791,
+      "top1_right": 0.7524752475247525,
+      "crop_picks_in_frame": 0.592964824120603,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 21.667326732673267,
+          "p50": 21.03,
+          "p95": 34.77,
+          "max": 42.83
+        },
+        "model": {
+          "mean": 151.13950495049505,
+          "p50": 150.27,
+          "p95": 172.02,
+          "max": 192.86
+        },
+        "score": {
+          "mean": 6.367722772277228,
+          "p50": 6.2,
+          "p95": 7.73,
+          "max": 14.8
+        },
+        "total": {
+          "mean": 188.7721782178218,
+          "p50": 188.89,
+          "p95": 214.75,
+          "max": 248.72
+        }
+      }
+    },
+    "patch-head-plantnet": {
+      "photos": 101,
+      "crops_per_photo": 3.8118811881188117,
+      "in_top_n": 0.5089108910891089,
+      "in_top_5": 0.637129702970297,
+      "top1_right": 0.7524752475247525,
+      "crop_picks_in_frame": 0.6233766233766234,
+      "crop_rank1_own_member": null,
+      "latency_ms": {
+        "load": {
+          "mean": 9.598811881188118,
+          "p50": 9.63,
+          "p95": 10.47,
+          "max": 14.47
+        },
+        "detect": {
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "prep": {
+          "mean": 19.643762376237625,
+          "p50": 18.96,
+          "p95": 31.75,
+          "max": 38.64
+        },
+        "model": {
+          "mean": 149.6882178217822,
+          "p50": 152.85,
+          "p95": 178.3,
+          "max": 207.19
+        },
+        "score": {
+          "mean": 6.0554455445544555,
+          "p50": 6.15,
+          "p95": 6.77,
+          "max": 12.46
+        },
+        "total": {
+          "mean": 184.9867326732673,
+          "p50": 186.99,
+          "p95": 217.61,
+          "max": 241.78
+        }
+      }
+    }
+  },
+  "box_grades": {
+    "frcnn": {
+      "hand_boxes": 317,
+      "predicted": 259,
+      "matched": 143,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.45110410094637227,
+      "precision": 0.5521235521235521
+    },
+    "ginjinn": {
+      "hand_boxes": 317,
+      "predicted": 376,
+      "matched": 148,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.4668769716088328,
+      "precision": 0.39361702127659576
+    },
+    "patch-cluster-bioclip": {
+      "hand_boxes": 317,
+      "predicted": 398,
+      "matched": 77,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.24290220820189273,
+      "precision": 0.1934673366834171
+    },
+    "patch-cluster-plantnet": {
+      "hand_boxes": 317,
+      "predicted": 404,
+      "matched": 82,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.2586750788643533,
+      "precision": 0.20297029702970298
+    },
+    "patch-head-bioclip": {
+      "hand_boxes": 317,
+      "predicted": 398,
+      "matched": 99,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.31230283911671924,
+      "precision": 0.24874371859296482
+    },
+    "patch-head-plantnet": {
+      "hand_boxes": 317,
+      "predicted": 385,
+      "matched": 107,
+      "score": 0.5,
+      "max_boxes": 4,
+      "boxes_made_on": "desktop",
+      "recall": 0.33753943217665616,
+      "precision": 0.2779220779220779
+    }
+  },
+  "tiles_per_side": 2,
+  "photos": 101,
+  "photos_without_enrolled_member": 0,
+  "missing_files": 0,
+  "members": 91,
+  "enrolled_images": 2785,
+  "held_out_days": [
+    "2026_11_20"
+  ],
+  "device": "Raspberry Pi Compute Module 5 Rev 1.0",
+  "host": "lucia",
+  "machine": "aarch64",
+  "threads": 4,
+  "python": "3.13.5",
+  "versions": {
+    "ai-edge-litert": "2.3.0",
+    "numpy": "2.5.4",
+    "pillow": "13.0.0"
+  },
+  "extractor_load_ms": 74.32887100003427,
+  "detector_load_ms": null,
+  "memory_extractor_mb": 115.796875,
+  "memory_loaded_mb": 115.796875,
+  "peak_memory_mb": 151.921875,
+  "cpu_temp_start_c": 54.55,
+  "cpu_temp_end_c": 61.7,
+  "throttled_end": "0x80000",
+  "xnnpack_refused": [],
+  "timer": "time.perf_counter",
+  "warmup_runs": 3,
+  "wall_seconds": 150.5855121439963,
+  "photos_started": "2026-12-15 17:04:02.941",
+  "finished": "2026-12-15T17:06:33",
+  "command": "data/pi_mixed/efficientnet_b0 --scoring proto+nn --threads 4 -q"
+}

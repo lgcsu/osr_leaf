@@ -1,0 +1,27 @@
+% Energy per photo for the 16 variants on the RPi CM5 (lucia). One column wide: use inside figure.
+% Numbers: results/pi/collected/models.csv, column joules_per_photo (60 members, 132 photos). Written by hand, same rows and colors as pi_summary.tex.
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=46mm, height=58mm, y dir=reverse, ymin=0.7, ymax=18.8, ytick={1.5, 2.5, 3.5, 4.5, 5.5, 7, 8, 9, 10, 11.5, 12.5, 13.5, 14.5, 16, 17, 18}, yticklabels={{BioCLIP float32}, {BioCLIP dyn. range}, {BioCLIP dyn., $-$2 blocks}, {BioCLIP dyn., $-$4 blocks}, {BioCLIP dyn., $-$6 blocks}, {Pl@ntNet float32}, {Pl@ntNet dyn. range}, {Pl@ntNet dyn., $-$2 blocks}, {Pl@ntNet dyn., $-$6 blocks}, {EffNet-B0 float32}, {EffNet-B0 $-$25\% channels}, {EffNet-B0 dyn. range}, {EffNet-B0 int8}, {MobNetV3-S float32}, {MobNetV3-S dyn. range}, {MobNetV3-S minimalistic}},
+    xmajorgrids, ymajorgrids, grid style={black!12}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, xmode=log, xmin=0.05, xmax=8, xlabel={Energy per photo, J}]
+\addplot[only marks, mark=*, mark size=1.7pt, blue] coordinates {(3.533,1.5) (1.066,2.5) (0.8881,3.5) (0.7236,4.5) (0.5889,5.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, green!55!black] coordinates {(0.975,7) (0.4083,8) (0.3609,9) (0.2525,10)};
+\addplot[only marks, mark=*, mark size=1.7pt, orange] coordinates {(0.258,11.5) (0.2138,12.5) (0.268,13.5) (0.103,14.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, red!75!black] coordinates {(0.0828,16) (0.08422,17) (0.08025,18)};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:3.533,1.5) {3.53};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:1.066,2.5) {1.07};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.8881,3.5) {0.89};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.7236,4.5) {0.72};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.5889,5.5) {0.59};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.975,7) {0.98};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.4083,8) {0.41};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.3609,9) {0.36};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.2525,10) {0.25};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.258,11.5) {0.26};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.2138,12.5) {0.21};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.268,13.5) {0.27};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.103,14.5) {0.10};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.0828,16) {0.08};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.08422,17) {0.08};
+\node[font=\tiny, anchor=west, inner sep=2.5pt] at (axis cs:0.08025,18) {0.08};
+\end{axis}
+\end{tikzpicture}

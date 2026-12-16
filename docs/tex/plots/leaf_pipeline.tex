@@ -1,0 +1,51 @@
+% LEAF architecture diagram (hand-written, not generated). Full text width: use inside figure*.
+% Needs tikz with arrows.meta. Coordinates are in cm; the drawing is 18.0 cm wide.
+\begin{tikzpicture}[font=\scriptsize,
+    box/.style={draw, rounded corners=1pt, fill=white, align=center, minimum height=10.5mm, inner sep=1.5pt, anchor=west},
+    off/.style={box, dashed},
+    art/.style={box, fill=black!12, anchor=center},
+    lane/.style={draw=black!40, fill=black!5, rounded corners=2pt},
+    arr/.style={-{Latex[length=1.6mm]}},
+    lbl/.style={font=\scriptsize\itshape, inner sep=1.5pt}]
+
+% lanes
+\draw[lane] (-0.1,2.60) rectangle (17.9,4.35);
+\draw[lane] (-0.1,-1.05) rectangle (17.9,1.05);
+\node[anchor=west, inner sep=0pt] at (0.05,4.13) {\textbf{Build and enroll} on the GPU desktop, once per model variant};
+\node[anchor=west, inner sep=0pt] at (0.05,0.83) {\textbf{Identify} on the Raspberry Pi 5 / RPi CM5, per photo};
+
+% build and enroll
+\node[box, minimum width=32mm] (pre)    at (0.0,3.25)  {\textbf{Pretrained extractor}\\2 ViTs, 2 CNNs};
+\node[box, minimum width=29mm] (opt)    at (3.7,3.25)  {\textbf{Optimize}\\prune, fine-tune,\\quantize};
+\node[box, minimum width=24mm] (conv)   at (7.1,3.25)  {\textbf{Convert}\\to LiteRT\\\texttt{.tflite}};
+\node[box, minimum width=33mm] (enroll) at (10.1,3.25) {\textbf{Enroll}\\embed gallery photos\\with the \texttt{.tflite}};
+\node[box, minimum width=26mm] (photos) at (15.2,3.25) {\textbf{Labeled photos}\\91 members,\\7 capture days};
+\draw[arr] (pre) -- (opt);
+\draw[arr] (opt) -- (conv);
+\draw[arr] (conv) -- (enroll);
+\draw[arr] (photos) -- node[lbl, above] {gallery} (enroll);
+
+% what crosses to the device
+\node[art, minimum width=63mm, minimum height=7mm] (bundle) at (11.15,1.95)
+    {\textbf{Bundle}, the only thing copied to the device: model + gallery};
+\draw[arr] (enroll.south) -- (enroll.south |- bundle.north);
+
+% identify
+\node[box, minimum width=19mm] (query) at (0.0,0.0)  {\textbf{Query photo}\\1--3 shots};
+\node[box, minimum width=22mm] (prep)  at (2.2,0.0)  {\textbf{Pre-process}\\decode, resize\\17--18 ms};
+\node[off, minimum width=22mm] (det)   at (4.7,0.0)  {\textbf{Box detection}\\optional: tiles,\\patches, R-CNN};
+\node[box, minimum width=33mm] (ext)   at (7.2,0.0)  {\textbf{Feature extractor}\\LiteRT + XNNPACK, CPU\\2--341 ms};
+\node[box, minimum width=33mm] (match) at (11.8,0.0) {\textbf{Match to gallery}\\prototype + nearest\\neighbor, $<$0.5 ms};
+\node[box, minimum width=24mm] (top)   at (15.4,0.0) {\textbf{Top 5 members}\\then a pick,\\or ``unknown''};
+\draw[arr] (query) -- (prep);
+\draw[arr] (prep) -- (det);
+\draw[arr] (det) -- (ext);
+\draw[arr] (ext) -- node[lbl, above] {embedding} (match);
+\draw[arr] (match) -- (top);
+% patch detectors reuse the feature extractor: its patch vectors come back to the detect stage
+\draw[arr, dashed] ([xshift=-8mm]ext.south) -- ++(0,-0.2) -| node[lbl, below, pos=0.25] {patch vectors} (det.south);
+
+% bundle parts into the device stages
+\draw[arr] (ext.north |- bundle.south) -- node[lbl, right, pos=0.22] {model} (ext.north);
+\draw[arr] (match.north |- bundle.south) -- node[lbl, right, pos=0.22] {prototypes, enrolled vectors} (match.north);
+\end{tikzpicture}

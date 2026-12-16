@@ -16,10 +16,22 @@ LEAF enrolls each plant ("member") from a few gallery photos, embeds a query pho
 |---|---|
 | [`docs/`](docs/) | 📄 The [final report](docs/2026-ljg-final-report.pdf), the [milestone report](docs/2026-ljg-project-milestone-report.pdf), the proposal and the slides. LaTeX sources and plots are in [`docs/tex/`](docs/tex/). |
 | [`example/`](example/) | 🌻 Start here. The whole pipeline in seven files, with a walkthrough notebook. See its [README](example/README.md). |
-| [`notebooks/`](notebooks/) | 🍃 The original work, in order: notebooks `01` to `16` and the `leaf_*.py` modules they share. Superseded ones are in [`retired/`](notebooks/retired/). |
+| [`notebooks/`](notebooks/) | 🍃 The original work, in order: notebooks `01` to `17` and the `leaf_*.py` modules they share. Superseded ones are in [`retired/`](notebooks/retired/). |
 | [`util/`](util/) | 🌾 Command-line tools: cropping, labeling tasks, model conversion, and packing, running and collecting the Pi benchmarks. |
 | [`scripts/`](scripts/) | 🌵 Shell scripts for syncing with the GPU server and the Pis, plus setup notes for the [Jupyter kernel](scripts/helena-kernel-setup.md) and [Label Studio](scripts/labelstudio-setup.md). |
 | [`results/`](results/) | 🍀 Collected on-device measurements: [tables](results/pi/collected/) and [power meter readings](results/pi/meter/). |
+
+## 🌱 Runs on the device
+
+Three kinds of run, all on the Raspberry Pi 5 and the Compute Module 5 through `scripts/pi_bench.sh`:
+
+| Run | Packed by | What it measures |
+|---|---|---|
+| 🌿 `main` on `data/pi/<model>/` | `util/pi_pack.py` | The curated gallery, all 28 model variants: 60 members, single-member photos. Accuracy, time, memory, power. |
+| 🌳 `main` on `data/pi/<model>+crops/` | `util/pi_pack.py --crops` | The full gallery, 16 of the variants: all 91 members, enrolled from single-member photos and hand-box crops. |
+| 🐞 `mixed` on `data/pi_mixed/<model>/` | `util/pi_pack_mixed.py` | Crowded photos: finding the plants on the device (tiles, patch boxers, Faster R-CNN) before identifying them. |
+
+The patch boxers add no second network: they read the patch vectors of the Pl@ntNet or BioCLIP extractor that is already loaded (`notebooks/leaf_patches.py`, graded by `util/patch_boxes.py`).
 
 ## 🌳 Not in the repository
 

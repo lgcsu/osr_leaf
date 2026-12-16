@@ -6,14 +6,15 @@
 #   scripts/pi_bench.sh main    [bundle ...]    the report numbers              all photos, 4 threads, 3 runs in a row per model
 #   scripts/pi_bench.sh threads [bundle ...]    1 / 2 / 4 threads               50 photos, 3 runs in a row per setting
 #   scripts/pi_bench.sh demo    BUNDLE [n]      the process, step by step       n random photos (default 3), for the video
+#   scripts/pi_bench.sh mixed   [bundle ...]    boxing and cropping on mixed photos (util/pi_identify_mixed.py, bundles in data/pi_mixed/); all photos, 4 threads, once
 #
 # Options, after the session name:
-#   --gap SECONDS     wait this long between runs instead of the session's own pause (to line runs up with a recording)
+#   --gap SECONDS     also wait this long between runs (default 0: the temperature wait is the cooldown)
 #   --repeats N       runs in a row per model and thread count (main, threads: 3 unless given)
 #   --meter           stop after each run to type in the USB meter reading (off: runs go through unattended,
 #                     for a video of the meter)
-#   --cool DEGREES    before each run, wait until the CPU is at or below this temperature (gives up after 10 minutes
-#                     and runs anyway)
+#   --cool DEGREES    before each run, wait until the CPU is at or below this temperature (default 55; gives up
+#                     after 10 minutes and runs anyway; 0 = no wait)
 #
 # No bundle named = every bundle in data/pi/. Example: scripts/pi_bench.sh main --gap 60 data/pi/efficientnet_b0
 # The pick uses proto + nn; every run also compares all three rules x 1 / 2 / 3 photos (comparison.csv).
@@ -36,11 +37,14 @@ cd "$ROOT"
 
 PY="${VENV_DIR:-$HOME/litert-venv}/bin/python"      # made by scripts/pi_gen5_litert.sh
 SCORING="proto+nn"
+SCRIPT="util/pi_identify.py"        # the mixed session swaps these three
+BUNDLE_ROOT="data/pi"
+BUNDLE_FILE="bundle.json"
 LOGS="results/pi/logs"
 SESSIONS="results/pi/sessions.csv"
 
 usage() {
-    sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
 }
 
@@ -71,7 +75,7 @@ sample_stats() {
     local file="$1" pid rss
     echo "time,epoch,cpu_temp_c,cpu_khz,load_1min,mem_available_mb,python_rss_mb,throttled,pmic_w" > "$file"
     while true; do
-        pid="$(pgrep -f 'util/pi_identify.py' | head -n 1)"
+        pid="$(pgrep -f "$SCRIPT" | head -n 1)"
         rss=""
         [ -n "$pid" ] && rss="$(awk '/^VmRSS:/ {printf "%.0f", $2 / 1024}' "/proc/$pid/status" 2> /dev/null)"
         echo "$(now),$(date +%s),$(temp),$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2> /dev/null),$(cut -d' ' -f1 /proc/loadavg),$(awk '/^MemAvailable:/ {printf "%.0f", $2 / 1024}' /proc/meminfo),$rss,$(vcgencmd get_throttled 2> /dev/null | cut -d= -f2),$(pmic_watts)" >> "$file"
@@ -176,11 +180,11 @@ run_session() {
                 stamp="$(date +%Y%m%d-%H%M%S)"
                 log="$LOGS/${session}__${name}__t${threads}__r${repeat}__${stamp}.log"
                 stats="${log%.log}.stats.csv"
-                cmd=("$PY" -u util/pi_identify.py "$bundle" --scoring "$SCORING" --threads "$threads" -q)
+                cmd=("$PY" -u "$SCRIPT" "$bundle" --scoring "$SCORING" --threads "$threads" -q)
                 run_limit="$limit"
                 [ "$repeat" -gt 1 ] && [ -n "$repeat_limit" ] && run_limit="$repeat_limit"
                 [ -n "$run_limit" ] && cmd+=(--limit "$run_limit")
-                [ -n "$COOL_GIVEN" ] && cool_to "$COOL_GIVEN"
+                [ "$COOL_GIVEN" != 0 ] && cool_to "$COOL_GIVEN"
 
                 banner "RUN $number of $total   session: $session   device: $device" \
                        "model: $name   threads: $threads   run $repeat of $repeats for this setting   photos: ${run_limit:-all}" \
@@ -263,11 +267,17 @@ if [ "$session" = demo ]; then
     exec "$PY" -u util/pi_identify.py "$1" --scoring "$SCORING" --threads 4 --demo --sample "$count" --pause 3
 fi
 
+if [ "$session" = mixed ]; then
+    SCRIPT="util/pi_identify_mixed.py"
+    BUNDLE_ROOT="data/pi_mixed"
+    BUNDLE_FILE="mixed.json"
+fi
+
 # Options, then bundles
 GAP_GIVEN=""
 REPEATS_GIVEN=""
 METER_GIVEN=0
-COOL_GIVEN=""
+COOL_GIVEN=55         # the cooldown between runs: wait for this temperature, no fixed pause
 BUNDLES=()
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -283,19 +293,20 @@ if [ "${#BUNDLES[@]}" -gt 0 ]; then
     :
 else
     BUNDLES=()
-    for dir in data/pi/*/; do
-        [ -f "$dir/bundle.json" ] && BUNDLES+=("${dir%/}")
+    for dir in "$BUNDLE_ROOT"/*/; do
+        [ -f "$dir/$BUNDLE_FILE" ] && BUNDLES+=("${dir%/}")
     done
 fi
 if [ "${#BUNDLES[@]}" -eq 0 ]; then
-    echo "no bundle found in data/pi/: pack on helena (util/pi_pack.py) and rsync it here" >&2
+    echo "no bundle found in $BUNDLE_ROOT/: pack on helena (util/pi_pack.py, or util/pi_pack_mixed.py for mixed) and rsync it here" >&2
     exit 1
 fi
 
 #                        name     photos  later runs  threads  runs  idle  between  meter (with --meter)
 case "$session" in
     smoke)   run_session smoke    10      ""          "4"      1     2     3        0 ;;
-    main)    run_session main     ""      ""          "4"      3     10    10       1 ;;
-    threads) run_session threads  50      ""          "1 2 4"  3     10    10       1 ;;
+    main)    run_session main     ""      ""          "4"      3     10    0        1 ;;
+    threads) run_session threads  50      ""          "1 2 4"  3     10    0        1 ;;
+    mixed)   run_session mixed    ""      ""          "4"      1     10    0        1 ;;
     *)       usage ;;
 esac

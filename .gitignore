@@ -59,3 +59,16 @@ wip/
 
 # copies of cited papers: local only, not ours to publish
 docs/references/
+
+# backup copies made before each round of report and slide edits: local only
+docs/archives/
+docs/archive/
+docs/tex/*.before-*.tex
+docs/tex/*.full-draft.tex
+
+# artwork by other people: local only, not ours to publish
+docs/media/eric-elwell*
+docs/media/masae-seki*
+
+# slides: shared on SharePoint instead
+docs/*.pptx

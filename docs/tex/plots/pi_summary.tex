@@ -1,0 +1,29 @@
+% Summary of the 16 variants on the Compute Module 5 (lucia): Rank-5, power, model size. Full text width: use inside figure*.
+% Numbers: results/pi/collected/models.csv (60 members, 132 photos); diamonds: the 91-member runs (968 queries), all 16 rows.
+\begin{tikzpicture}
+\begin{axis}[name=r5, scale only axis, height=62mm, y dir=reverse, ymin=0.7, ymax=18.8, ytick={1.5, 2.5, 3.5, 4.5, 5.5, 7, 8, 9, 10, 11.5, 12.5, 13.5, 14.5, 16, 17, 18}, yticklabels={{BioCLIP float32}, {BioCLIP dyn. range}, {BioCLIP dyn., $-$2 blocks}, {BioCLIP dyn., $-$4 blocks}, {BioCLIP dyn., $-$6 blocks}, {Pl@ntNet float32}, {Pl@ntNet dyn. range}, {Pl@ntNet dyn., $-$2 blocks}, {Pl@ntNet dyn., $-$6 blocks}, {EffNet-B0 float32}, {EffNet-B0 $-$25\% channels}, {EffNet-B0 dyn. range}, {EffNet-B0 int8}, {MobNetV3-S float32}, {MobNetV3-S dyn. range}, {MobNetV3-S minimalistic}}, 
+    xmajorgrids, ymajorgrids, grid style={black!12}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, width=42mm, xmin=0.63, xmax=0.92, xtick={0.7,0.8,0.9}, xlabel={Rank-5 (1 photo)}]
+\addplot[only marks, mark=*, mark size=1.7pt, blue] coordinates {(0.893939,1.5) (0.893939,2.5) (0.878788,3.5) (0.871212,4.5) (0.856061,5.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, green!55!black] coordinates {(0.893939,7) (0.893939,8) (0.818182,9) (0.765152,10)};
+\addplot[only marks, mark=*, mark size=1.7pt, orange] coordinates {(0.856061,11.5) (0.840909,12.5) (0.848485,13.5) (0.818182,14.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, red!75!black] coordinates {(0.833333,16) (0.833333,17) (0.833333,18)};
+\addplot[only marks, mark=diamond, mark size=2.4pt, black, thick] coordinates {(0.847,1.5) (0.845,2.5) (0.837,3.5) (0.805,4.5) (0.769,5.5) (0.823,7) (0.812,8) (0.783,9) (0.647,10) (0.803,11.5) (0.785,12.5) (0.769,13.5) (0.669,14.5) (0.686,16) (0.664,17) (0.679,18)};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:0.632,18.8) {$\diamond$ 91 members};
+\end{axis}
+\begin{axis}[name=w, at={(r5.east)}, anchor=west, xshift=3.5mm, yticklabels={}, scale only axis, height=62mm, y dir=reverse, ymin=0.7, ymax=18.8, ytick={1.5, 2.5, 3.5, 4.5, 5.5, 7, 8, 9, 10, 11.5, 12.5, 13.5, 14.5, 16, 17, 18}, 
+    xmajorgrids, ymajorgrids, grid style={black!12}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, width=36mm, xmin=0, xmax=10.5, xtick={0,2.5,5,7.5,10}, xlabel={Power while running, W}]
+\addplot[xbar, bar width=3.2pt, bar shift=0pt, draw=none, fill=blue] coordinates {(9.83,1.5) (7.83,2.5) (7.5,3.5) (7.39,4.5) (7.51,5.5)};
+\addplot[xbar, bar width=3.2pt, bar shift=0pt, draw=none, fill=green!55!black] coordinates {(8.36,7) (6.45,8) (6.37,9) (5.98,10)};
+\addplot[xbar, bar width=3.2pt, bar shift=0pt, draw=none, fill=orange] coordinates {(5.97,11.5) (5.64,12.5) (5.7,13.5) (4.23,14.5)};
+\addplot[xbar, bar width=3.2pt, bar shift=0pt, draw=none, fill=red!75!black] coordinates {(4.08,16) (3.94,17) (4.04,18)};
+\draw[dashed, black!60] (axis cs:5,0.7) -- (axis cs:5,18.8);
+\end{axis}
+\begin{axis}[name=mb, at={(w.east)}, anchor=west, xshift=3.5mm, yticklabels={}, scale only axis, height=62mm, y dir=reverse, ymin=0.7, ymax=18.8, ytick={1.5, 2.5, 3.5, 4.5, 5.5, 7, 8, 9, 10, 11.5, 12.5, 13.5, 14.5, 16, 17, 18}, 
+    xmajorgrids, ymajorgrids, grid style={black!12}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, width=36mm, xmode=log, xmin=0.8, xmax=500, xlabel={Model file, MB}]
+\addplot[only marks, mark=*, mark size=1.7pt, blue] coordinates {(344.929,1.5) (88.184,2.5) (73.7583,3.5) (59.3327,4.5) (44.9072,5.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, green!55!black] coordinates {(87.0028,7) (22.9139,8) (19.15,9) (11.6228,10)};
+\addplot[only marks, mark=*, mark size=1.7pt, orange] coordinates {(16.049,11.5) (12.4778,12.5) (4.56066,13.5) (4.91436,14.5)};
+\addplot[only marks, mark=*, mark size=1.7pt, red!75!black] coordinates {(3.74769,16) (1.12494,17) (1.73114,18)};
+\draw[dashed, black!60] (axis cs:100,0.7) -- (axis cs:100,18.8);
+\end{axis}
+\end{tikzpicture}

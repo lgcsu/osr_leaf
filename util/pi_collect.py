@@ -172,6 +172,98 @@ def pareto_front(points):
     return front
 
 
+def family(bundle):
+    # "efficientnet_b0-chan25ft" -> "efficientnet_b0": the extractor a variant was made from
+    return bundle.split("-")[0]
+
+
+def plot_picks(rows):
+    # {bundle: [roles]}: per extractor, the best Rank-5 (ties: Rank-1, then lower W) and the most Rank-5 per watt
+    picks = {}
+    for name in sorted({family(row["bundle"]) for row in rows}):
+        group = [row for row in rows if family(row["bundle"]) == name]
+        best = max(group, key=lambda row: (row["rank5"], row["rank1"] or 0, -(row["run_w"] or 0)))
+        picks.setdefault(best["bundle"], []).append("accuracy")
+        metered = [row for row in group if row["run_w"]]
+        if metered:
+            lean = max(metered, key=lambda row: row["rank5"] / row["run_w"])
+            picks.setdefault(lean["bundle"], []).append("efficiency")
+        else:
+            print(f"      {name}: no meter reading, so no efficiency pick")
+    return picks
+
+
+SHORT = {"bioclip": "BioCLIP", "plantnet_vits": "Pl@ntNet", "efficientnet_b0": "EffNet-B0", "mobilenet_v3_small": "MobNetV3-S"}
+BOARDS = {"lucia": "Compute Module 5", "nellie": "Raspberry Pi 5"}
+
+
+def short_name(bundle):
+    # "bioclip-drop4ft-dyn" -> "BioCLIP $-$4 blk dyn.": short enough to sit next to a mark
+    words = [SHORT.get(family(bundle), tex_name(family(bundle)))]
+    for part in bundle.split("-")[1:]:
+        drop, chan = re.match(r"drop(\d+)", part), re.match(r"chan(\d+)", part)
+        words.append(f"$-${drop.group(1)} blk" if drop else rf"$-${chan.group(1)}\% ch." if chan else
+                     {"dyn": "dyn.", "minimal": "minimal"}.get(part, tex_name(part)))
+    return " ".join(words) if len(words) > 1 else words[0] + " f32"
+
+
+def pareto_pictures(shown, shot_rows):
+    # One picture per device, side by side, same axes: per extractor its most accurate and its most efficient variant,
+    # one photo (proto + nn), plus the 3-photo point of each. Full-gallery (+crops) runs are a different test: left out.
+    boards = []
+    for host in sorted({row["host"] for row in shown}):
+        rows = [row for row in shown if row["host"] == host and row["rank5"] is not None and "+" not in row["bundle"]]
+        left_out = sum(row["host"] == host and "+" in row["bundle"] for row in shown)
+        picks = plot_picks(rows)
+        picked = [row for row in rows if row["bundle"] in picks]
+        print(f"    {host}: {len(picked)} of {len(rows)} models plotted" + (f" ({left_out} full-gallery rows left out)" if left_out else ""))
+        for row in picked:
+            per_watt = f"{row['rank5'] / row['run_w']:.3f} Rank-5 per W" if row["run_w"] else "no W"
+            print(f"      {row['bundle']:28s} {' + '.join(picks[row['bundle']]):22s} Rank-5 {row['rank5']:.3f}, {fmt(row['run_w'], 2)} W, {per_watt}")
+        three = []
+        for row in picked:      # the runs of a model share their Rank-5; latency: the median run
+            runs = [c for c in shot_rows if c["host"] == host and c["bundle"] == row["bundle"] and c["scoring"] == "proto+nn"
+                    and int(c["shots"]) == 3 and c["rank5"] is not None]
+            if runs:
+                three.append((median([c["latency_ms_mean"] for c in runs]), runs[0]["rank5"], row["bundle"]))
+        front = pareto_front([(row["total_ms_mean"], row["rank5"], row["bundle"], 1) for row in picked] + [(x, y, name, 3) for x, y, name in three])
+        print("      on the Pareto front: " + ", ".join(f"{p[2]}{' (3 photos)' if p[3] == 3 else ''}" for p in front))
+        boards.append((host, len(rows), picks, picked, three, front))
+
+    # the same axes on every picture, so the boards can be compared by eye
+    heights = [row["rank5"] for _, _, _, picked, three, _ in boards for row in picked] + [p[1] for b in boards for p in b[4]]
+    times = [row["total_ms_mean"] for _, _, _, picked, _, _ in boards for row in picked] + [p[0] for b in boards for p in b[4]]
+    limits = f"xmin={min(times) * 0.8:.0f}, xmax={max(max(times), TARGET_MS) * 1.25:.0f}, ymin={min(heights) - 0.012:.3f}, ymax={max(heights) + 0.008:.3f}"
+    coordinates = lambda points: " ".join(f"({p[0]:.1f},{p[1]:.3f})" for p in points)      # noqa: E731
+    pictures = []
+    for number, (host, n_rows, picks, picked, three, front) in enumerate(boards):
+        first = number == 0     # the legend is collected from the first picture and drawn once, under both
+        marks = {role: [(row["total_ms_mean"], row["rank5"]) for row in picked if role in picks[row["bundle"]]] for role in ("accuracy", "efficiency")}
+        lines = [r"\begin{tikzpicture}", r"\begin{semilogxaxis}[width=0.98\columnwidth, height=0.72\columnwidth, " + limits + ",",
+                 rf"    title={{{BOARDS.get(host, tex_name(host))}}}, title style={{font=\small}}, xlabel={{latency per identification, ms (mean, end to end)}}, ylabel={{Rank-5}},",
+                 r"    grid=both, tick label style={font=\footnotesize}, label style={font=\small}, yticklabel style={/pgf/number format/.cd, fixed, precision=2},"
+                 + (r" legend to name=paretolegend, legend columns=2, legend cell align=left, legend style={font=\footnotesize, /tikz/every even column/.append style={column sep=6pt}}]" if first else "]")]
+        for row in picked:      # an arrow from each one-photo mark to the same variant with 3 photos
+            for x, y, name in three:
+                if name == row["bundle"]:
+                    lines.append(rf"\draw[gray, thin, ->, shorten >=2.5pt, shorten <=2.5pt] (axis cs:{row['total_ms_mean']:.1f},{row['rank5']:.3f}) -- (axis cs:{x:.1f},{y:.3f});")
+        for style, points, entry in ((r"only marks, mark=square*, mark size=3pt, green!55!black", marks["efficiency"], "most Rank-5 per W"),
+                                     (r"only marks, mark=*, mark size=1.8pt, blue", marks["accuracy"], "best Rank-5"),
+                                     (r"only marks, mark=triangle*, mark size=2.4pt, red", three, "that variant with 3 photos (gray arrow from its 1-photo mark)"),
+                                     (r"black, thick, no marks", front, "Pareto front")):
+            lines.append(rf"\addplot[{style}] coordinates {{{coordinates(points)}}};")
+            if first:
+                lines.append(rf"\addlegendentry{{{entry}}}")
+        lines.append(rf"\draw[dashed, gray] (axis cs:{TARGET_MS},\pgfkeysvalueof{{/pgfplots/ymin}}) -- (axis cs:{TARGET_MS},\pgfkeysvalueof{{/pgfplots/ymax}});")
+        for row in picked:      # accuracy-only picks are labeled above their mark, the rest below, so neighbors do not collide
+            anchor = "south west" if picks[row["bundle"]] == ["accuracy"] else "north west"
+            lines.append(rf"\node[font=\scriptsize, anchor={anchor}, inner sep=2pt] at (axis cs:{row['total_ms_mean']:.1f},{row['rank5']:.3f}) {{{short_name(row['bundle'])}}};")
+        lines += [r"\end{semilogxaxis}", r"\end{tikzpicture}%",
+                  f"% {host}: {len(picked)} of {n_rows} models (per extractor: best Rank-5, most Rank-5 per W), {len(three)} with a 3-photo point, {len(front)} on the front"]
+        pictures += lines + ([r"\hfill"] if number < len(boards) - 1 else [])
+    return pictures + ["", r"\ref{paretolegend}"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--session", default="main", help="session behind the model table and the plot (default main)")
@@ -219,32 +311,8 @@ def main():
         f"{fmt(c['latency_ms_mean'])} & {fmt(c['latency_ms_p95'])} \\\\ \\hline"
         for c in shot_rows], f"{len(shot_rows)} rows: device, model, rule, photos, Rank-5 / Rank-1, mean ms, p95 ms")
 
-    # The plot: one picture per device; every model one photo (proto + nn), plus its 3-photo point
-    pictures = []
-    for host in sorted({row["host"] for row in shown}):
-        points = [(row["total_ms_mean"], row["rank5"], row["bundle"], row["model_mb"]) for row in shown
-                  if row["host"] == host and row["rank5"] is not None]
-        three = [(c["latency_ms_mean"], c["rank5"], c["bundle"]) for c in shot_rows
-                 if c["host"] == host and c["scoring"] == "proto+nn" and int(c["shots"]) == 3 and c["rank5"] is not None]
-        front = pareto_front(points + [(x, y, name, None) for x, y, name in three])
-        lines = [r"\begin{tikzpicture}", r"\begin{semilogxaxis}[width=\columnwidth, height=0.75\columnwidth,",
-                 r"    xlabel={latency per identification, ms (mean, end to end)}, ylabel={Rank-5},",
-                 r"    grid=both, legend pos=south east, legend style={font=\scriptsize}, tick label style={font=\scriptsize}, label style={font=\footnotesize}]",
-                 r"\addplot[only marks, mark=*, mark size=1.6pt, blue] coordinates {" + " ".join(f"({x:.1f},{y:.3f})" for x, y, _, _ in points) + "};",
-                 r"\addlegendentry{1 photo}"]
-        if three:
-            lines += [r"\addplot[only marks, mark=triangle*, mark size=2pt, red] coordinates {" + " ".join(f"({x:.1f},{y:.3f})" for x, y, _ in three) + "};",
-                      r"\addlegendentry{3 photos}"]
-        lines += [r"\addplot[black, thick, no marks] coordinates {" + " ".join(f"({p[0]:.1f},{p[1]:.3f})" for p in front) + "};",
-                  r"\addlegendentry{Pareto front}",
-                  rf"\draw[dashed, gray] (axis cs:{TARGET_MS},\pgfkeysvalueof{{/pgfplots/ymin}}) -- (axis cs:{TARGET_MS},\pgfkeysvalueof{{/pgfplots/ymax}});"]
-        for x, y, name, _ in points:
-            lines.append(rf"\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:{x:.1f},{y:.3f}) {{{tex_name(name)}}};")
-        lines += [r"\end{semilogxaxis}", r"\end{tikzpicture}", f"% {host}: {len(points)} models, {len(three)} with a 3-photo point, {len(front)} on the front"]
-        pictures += lines
-        print(f"    {host}: {len(points)} models plotted, {len(three)} 3-photo points; on the Pareto front: "
-              + ", ".join(f"{p[2]}{' (3 photos)' if p[3] is None else ''}" for p in front))
-    write_tex(PLOTS / "pi_pareto.tex", pictures, "pgfplots, one picture per device; dashed line = the 500 ms target")
+    pictures = pareto_pictures(shown, shot_rows)
+    write_tex(PLOTS / "pi_pareto.tex", pictures, "pgfplots, one picture per device: side by side (use inside figure*), per extractor its best Rank-5 and its most Rank-5 per W; dashed line = the 500 ms target")
 
     measured_w = sum(row["run_w"] is not None for row in shown)
     print(f"\nSummary: {len(runs)} runs from {len(devices)} devices; model table: {len(shown)} rows (session {args.session}, {args.threads} threads)")

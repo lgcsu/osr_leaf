@@ -1,0 +1,5 @@
+model,rank5,rank1,cosine_to_float,note
+float,0.8068,0.5568,1.0,
+"simulated int8, untrained",0.6715,0.405,0.361,200 calibration images
+"simulated int8, after QAT",0.8161,0.5671,0.8203,"5 epochs, lr 1e-05"
+"QAT weights, rounding off",0.8213,0.5713,0.8854,the model that is converted

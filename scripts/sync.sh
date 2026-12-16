@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Push the code in the project dir (the parent of scripts/) to the edge devices
 # with rsync (code only, see CODE_EXTS), then the packed bundles in data/pi/
-# (model, gallery, test photos; made by util/pi_pack.py). Run this on the laptop.
+# (model, gallery, test photos; made by util/pi_pack.py) and data/pi_mixed/
+# (mixed photos, boxes, patch models; made by util/pi_pack_mixed.py). Run this on the laptop.
 # Nothing is deleted on the devices.
 #
 #   scripts/sync.sh              sync to every host
@@ -43,13 +44,20 @@ for ext in "${CODE_EXTS[@]}"; do
 done
 FILTERS+=(--exclude '*')
 
-# Bundles: every folder in data/pi/ that has a bundle.json
-BUNDLES=()
-for dir in "${SRC}data/pi"/*/; do
-    [ -f "${dir}bundle.json" ] && BUNDLES+=("$(basename "$dir")")
-done
+# Bundle folders, and the file that marks a packed bundle in each
+BUNDLE_ROOTS=(data/pi data/pi_mixed)
+BUNDLE_FILES=(bundle.json mixed.json)
+
+# names of the packed bundles in one of them
+bundles_in() {
+    local dir
+    for dir in "${SRC}$1"/*/; do
+        [ -f "${dir}$2" ] && basename "$dir"
+    done
+}
 
 failed=()
+sent=()
 for host in "${HOSTS[@]}"; do
     echo "==> code -> $host:$REMOTE_DIR"
     if ! rsync -avz --prune-empty-dirs \
@@ -59,19 +67,28 @@ for host in "${HOSTS[@]}"; do
         failed+=("$host (code)")
         continue
     fi
-    if [ "${#BUNDLES[@]}" -eq 0 ]; then
-        echo "==> bundles: none in data/pi/ here (pack on helena, then scripts/fetch_helena.sh)"
-        continue
-    fi
-    echo "==> ${#BUNDLES[@]} bundles ($(du -sh "${SRC}data/pi" | cut -f1)) -> $host:$REMOTE_DIR/data/pi/: ${BUNDLES[*]}"
-    # no -z: models and JPEGs do not compress, and the Pi's CPU is the slow end
-    if ! rsync -av --mkpath --progress "$@" "${SRC}data/pi/" "$host:$REMOTE_DIR/data/pi/"; then
-        failed+=("$host (bundles)")
-    fi
+    for i in "${!BUNDLE_ROOTS[@]}"; do
+        root="${BUNDLE_ROOTS[$i]}"
+        mapfile -t names < <(bundles_in "$root" "${BUNDLE_FILES[$i]}")
+        if [ "${#names[@]}" -eq 0 ]; then
+            echo "==> bundles: none in $root/ here (pack on helena, then scripts/fetch_helena.sh)"
+            continue
+        fi
+        echo "==> ${#names[@]} bundles ($(du -sh "${SRC}$root" | cut -f1)) -> $host:$REMOTE_DIR/$root/: ${names[*]}"
+        # no -z: models and JPEGs do not compress, and the Pi's CPU is the slow end
+        if rsync -av --mkpath --progress "$@" "${SRC}$root/" "$host:$REMOTE_DIR/$root/"; then
+            sent+=("$host: ${#names[@]} in $root")
+        else
+            failed+=("$host ($root)")
+        fi
+    done
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then
     echo "sync FAILED for: ${failed[*]}" >&2
     exit 1
 fi
-echo "synced to: ${HOSTS[*]} (code, ${#BUNDLES[@]} bundles)"
+echo "synced to: ${HOSTS[*]} (code)"
+for line in "${sent[@]}"; do
+    echo "    bundles, $line"
+done
